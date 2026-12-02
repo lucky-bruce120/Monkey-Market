@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Ban, Bell, Check, CheckCheck, Heart, MapPin, MessageSquare, Package, Phone, Plus, Send, ShieldCheck, Trash2, Truck, Video, X } from 'lucide-react';
 import { api, errorMessage } from '@/services/api';
 import { useAuthStore } from '@/store/auth';
+import { usePreferences } from '@/store/preferences';
 import { useUIStore } from '@/store/ui';
 import { useI18n } from '@/hooks/useI18n';
 import { useMoney } from '@/hooks/useMoney';
@@ -21,20 +22,21 @@ const statusTone = (status: string) => (['DELIVERED', 'PAID', 'ACTIVE', 'APPROVE
 
 export function ProfilePage() {
   const { user, refreshMe } = useAuthStore();
+  const { setCurrency, setCountry } = usePreferences();
   const { toast } = useUIStore();
   const queryClient = useQueryClient();
   const [profile, setProfile] = useState({
     firstName: user?.profile?.firstName ?? '', lastName: user?.profile?.lastName ?? '', phone: user?.profile?.phone ?? '',
-    email: user?.email ?? '', currency: user?.profile?.currency ?? 'USD', country: user?.profile?.country ?? 'US', locale: user?.profile?.locale ?? 'en',
+    email: user?.email ?? '', currency: user?.profile?.currency ?? 'RWF', country: user?.profile?.country ?? 'RW', locale: user?.profile?.locale ?? 'en',
   });
   const [password, setPassword] = useState({ currentPassword: '', newPassword: '' });
-  const [address, setAddress] = useState<Address>({ fullName: '', phone: '', line1: '', line2: '', city: '', state: '', postalCode: '', country: 'US' });
+  const [address, setAddress] = useState<Address>({ fullName: '', phone: '', line1: '', line2: '', city: '', state: '', postalCode: '', country: 'RW' });
   const [editingAddress, setEditingAddress] = useState<string | null>(null);
   const [verificationCodeRequested, setVerificationCodeRequested] = useState(false);
 
   const saveProfile = useMutation({
     mutationFn: () => api.patch('/auth/profile', { firstName: profile.firstName, lastName: profile.lastName, phone: profile.phone, currency: profile.currency, country: profile.country, locale: profile.locale }),
-    onSuccess: async () => { await refreshMe(); toast('Profile saved'); },
+    onSuccess: async () => { await refreshMe(); setCurrency(profile.currency); setCountry(profile.country); toast('Profile saved'); },
     onError: (error) => toast(errorMessage(error), 'error'),
   });
   const changePassword = useMutation({
@@ -45,7 +47,7 @@ export function ProfilePage() {
   const addresses = useQuery({ queryKey: ['addresses'], queryFn: async () => (await api.get<Address[]>('/user/addresses')).data });
   const saveAddress = useMutation({
     mutationFn: () => editingAddress ? api.patch(`/user/addresses/${editingAddress}`, address) : api.post('/user/addresses', address),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['addresses'] }); setAddress({ fullName: '', phone: '', line1: '', line2: '', city: '', state: '', postalCode: '', country: 'US' }); setEditingAddress(null); toast('Address saved'); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['addresses'] }); setAddress({ fullName: '', phone: '', line1: '', line2: '', city: '', state: '', postalCode: '', country: 'RW' }); setEditingAddress(null); toast('Address saved'); },
     onError: (error) => toast(errorMessage(error), 'error'),
   });
   const deleteAddress = useMutation({
@@ -77,8 +79,8 @@ export function ProfilePage() {
               <Input label="Last name" value={profile.lastName} onChange={update('lastName')} required minLength={2} />
               <Input label="Email" value={profile.email} disabled className="opacity-60" />
               <Input label="Phone" value={profile.phone} onChange={update('phone')} />
-              <Select label="Country" value={profile.country} onChange={update('country')}>{['US', 'GB', 'DE', 'FR', 'CN', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'].map((c) => <option key={c}>{c}</option>)}</Select>
-              <Select label="Currency" value={profile.currency} onChange={update('currency')}>{['USD', 'EUR', 'GBP', 'GHS', 'NGN', 'KES', 'INR', 'BRL'].map((c) => <option key={c}>{c}</option>)}</Select>
+              <Select label="Country" value={profile.country} onChange={update('country')}>{['RW', 'US', 'GB', 'DE', 'FR', 'CN', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'].map((c) => <option key={c}>{c}</option>)}</Select>
+              <Select label="Currency" value={profile.currency} onChange={update('currency')}>{['RWF', 'USD', 'EUR', 'GBP', 'GHS', 'NGN', 'KES', 'INR', 'BRL'].map((c) => <option key={c}>{c}</option>)}</Select>
               <Input label="Locale" value={profile.locale} onChange={update('locale')} />
               <div className="flex items-end"><Button type="submit" loading={saveProfile.isPending}>Save changes</Button></div>
             </form>
@@ -106,7 +108,7 @@ export function ProfilePage() {
               <Input label="Address line 2" value={address.line2} onChange={updateAddress('line2')} />
               <Input label="City" value={address.city} onChange={updateAddress('city')} required minLength={2} />
               <Input label="State / region" value={address.state} onChange={updateAddress('state')} />
-              <div className="grid grid-cols-2 gap-3"><Input label="Postal code" value={address.postalCode} onChange={updateAddress('postalCode')} required /><Select label="Country" value={address.country} onChange={updateAddress('country')}>{['US', 'GB', 'DE', 'FR', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'].map((c) => <option key={c}>{c}</option>)}</Select></div>
+              <div className="grid grid-cols-2 gap-3"><Input label="Postal code" value={address.postalCode} onChange={updateAddress('postalCode')} required /><Select label="Country" value={address.country} onChange={updateAddress('country')}>{['RW', 'US', 'GB', 'DE', 'FR', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'].map((c) => <option key={c}>{c}</option>)}</Select></div>
               <div className="flex items-end gap-2"><Button type="submit" loading={saveAddress.isPending}><Plus className="h-4 w-4" />{editingAddress ? 'Update address' : 'Add address'}</Button>{editingAddress && <Button type="button" variant="ghost" onClick={() => setEditingAddress(null)}>Cancel</Button>}</div>
             </form>
           </Card>
@@ -117,7 +119,7 @@ export function ProfilePage() {
             <div className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between"><span className="text-gray-500">Role</span><Badge tone="brand">{user?.role}</Badge></div>
               <div className="flex justify-between"><span className="text-gray-500">Status</span><Badge tone="green">{user?.status}</Badge></div>
-              <div className="flex justify-between"><span className="text-gray-500">Email verified</span><span>{user?.emailVerified ? 'Yes' : 'No'}</span></div>
+              <div className="flex justify-between"><span className="text-gray-500">Email status</span><span className={cx('font-medium', user?.emailVerified ? 'text-emerald-600' : 'text-amber-600')}>{user?.emailVerified ? 'Verified' : 'Not verified'}</span></div>
               <div className="flex justify-between"><span className="text-gray-500">Member since</span><span>{date(user?.createdAt)}</span></div>
             </div>
             {!user?.emailVerified && <Link to={`/verify-email?token=${encodeURIComponent(localStorage.getItem('mm_verify_token') ?? '')}`} className="mt-4 block text-sm text-brand-600 hover:underline">Verify your email â†’</Link>}
@@ -156,6 +158,7 @@ export function OrdersPage() {
       const response = await api.get<Order[]>('/orders?' + params.toString());
       return { items: response.data, meta: response.meta as PaginationMeta };
     },
+    refetchInterval: 15000,
   });
   const cancel = useMutation({
     mutationFn: (id: string) => api.post(`/orders/${id}/cancel`, { reason: 'Cancelled by customer' }),
@@ -202,7 +205,7 @@ export function OrderDetailPage() {
   const { toast } = useUIStore();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const order = useQuery({ queryKey: ['order', id], enabled: Boolean(id), queryFn: async () => (await api.get<Order>(`/orders/${id}`)).data });
+  const order = useQuery({ queryKey: ['order', id], enabled: Boolean(id), queryFn: async () => (await api.get<Order>(`/orders/${id}`)).data, refetchInterval: 15000 });
   const refund = useMutation({
     mutationFn: (reason: string) => api.post(`/orders/${id}/refund`, { reason }),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['order', id] }); toast('Refund requested'); },
@@ -259,7 +262,7 @@ export function OrderDetailPage() {
 
 export function TrackOrderPage() {
   const { id } = useParams();
-  const tracking = useQuery({ queryKey: ['tracking', id], enabled: Boolean(id), queryFn: async () => (await api.get<{ order: Order; steps: { key: string; label: string; done: boolean }[]; shipments: any[] }>(`/orders/${id}/tracking`)).data });
+  const tracking = useQuery({ queryKey: ['tracking', id], enabled: Boolean(id), queryFn: async () => (await api.get<{ order: Order; steps: { key: string; label: string; done: boolean }[]; shipments: any[] }>(`/orders/${id}/tracking`)).data, refetchInterval: 15000 });
   if (tracking.isLoading) return <Spinner />;
   if (tracking.isError || !tracking.data) return <ErrorState message={errorMessage(tracking.error)} />;
   const { order: current, steps, shipments } = tracking.data;

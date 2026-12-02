@@ -43,7 +43,7 @@ export function AdminLayout() {
 
 export function AdminOverview() {
   const { formatMoney } = useMoney();
-  const dashboard = useQuery({ queryKey: ['admin-dashboard'], queryFn: async () => (await api.get<AdminDashboard>('/admin/dashboard')).data });
+  const dashboard = useQuery({ queryKey: ['admin-dashboard'], queryFn: async () => (await api.get<AdminDashboard>('/admin/dashboard')).data, refetchInterval: 15000 });
   if (dashboard.isLoading) return <Spinner />;
   if (dashboard.isError || !dashboard.data) return <ErrorState message={errorMessage(dashboard.error)} retry={() => void dashboard.refetch()} />;
   const { stats, sales, orderStatus, recentOrders, pendingSellersList, topProducts } = dashboard.data;
@@ -79,6 +79,7 @@ export function AdminUsers() {
   const users = useQuery({
     queryKey: ['admin-users', page, q, role],
     queryFn: async () => { const params = new URLSearchParams({ page: String(page) }); if (q) params.set('q', q); if (role) params.set('role', role); const response = await api.get<User[]>('/admin/users?' + params); return { items: response.data, meta: response.meta as PaginationMeta }; },
+    refetchInterval: 15000,
   });
   const update = useMutation({
     mutationFn: ({ id, body }: { id: string; body: unknown }) => api.patch(`/admin/users/${id}`, body),
@@ -109,6 +110,7 @@ export function AdminSellers() {
   const sellers = useQuery({
     queryKey: ['admin-sellers', page, status],
     queryFn: async () => { const params = new URLSearchParams({ page: String(page) }); if (status) params.set('status', status); const response = await api.get<Seller[]>('/admin/sellers?' + params); return { items: response.data, meta: response.meta as PaginationMeta }; },
+    refetchInterval: 15000,
   });
   const verify = useMutation({
     mutationFn: ({ id, approve, commissionRate }: { id: string; approve: boolean; commissionRate?: number }) => api.patch(`/admin/sellers/${id}/verify`, { approve, commissionRate }),

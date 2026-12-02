@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { api } from '@/services/api';
 
 const savedLocale = localStorage.getItem('mm_locale');
+const savedCurrency = localStorage.getItem('mm_currency');
+const savedCountry = localStorage.getItem('mm_country');
 
 interface Preferences {
   currency: string;
@@ -16,8 +18,8 @@ interface Preferences {
 }
 
 export const usePreferences = create<Preferences>((set, get) => ({
-  currency: localStorage.getItem('mm_currency') ?? 'USD',
-  country: localStorage.getItem('mm_country') ?? 'US',
+  currency: !savedCurrency || savedCurrency === 'USD' ? 'RWF' : savedCurrency,
+  country: !savedCountry || savedCountry === 'US' ? 'RW' : savedCountry,
   locale: savedLocale === 'fr' || savedLocale === 'rw' ? savedLocale : 'en',
   rates: { USD: 1 },
   rateSource: null,

@@ -8,7 +8,7 @@ export type CartOwner = { userId?: string; guestId?: string };
 export async function getOrCreateCart(owner: CartOwner) {
   const where = owner.userId ? { userId: owner.userId } : { guestId: owner.guestId };
   let cart = await db.findFirst('Cart', { where });
-  if (!cart) cart = await db.create('Cart', { userId: owner.userId ?? null, guestId: owner.guestId ?? null, currency: 'USD', couponCode: null });
+  if (!cart) cart = await db.create('Cart', { userId: owner.userId ?? null, guestId: owner.guestId ?? null, currency: 'RWF', couponCode: null });
   return cart;
 }
 

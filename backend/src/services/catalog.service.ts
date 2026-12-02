@@ -189,7 +189,7 @@ export async function createProduct(userId: string, input: any) {
     flashEnd: input.flashEnd ? new Date(input.flashEnd).toISOString() : null,
     weight: input.weight ?? null,
     currency: input.currency ?? 'USD',
-    country: input.country ?? 'US',
+    country: input.country ?? 'RW',
     specifications: input.specifications ?? {},
     shippingInfo: input.shippingInfo ?? {},
     averageRating: 0,

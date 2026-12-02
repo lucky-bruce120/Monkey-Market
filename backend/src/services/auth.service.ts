@@ -56,8 +56,8 @@ async function createBaseUser(input: any, role: 'CUSTOMER' | 'SELLER') {
     lastName: input.lastName,
     phone: input.phone ?? null,
     locale: input.locale ?? 'en',
-    currency: input.currency ?? 'USD',
-    country: input.country ?? 'US',
+    currency: input.currency ?? 'RWF',
+    country: input.country ?? 'RW',
     timezone: input.timezone ?? 'UTC',
     avatarUrl: null,
   });

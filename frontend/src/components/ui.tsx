@@ -157,17 +157,23 @@ export function SectionHeading({ title, subtitle, action }: { title: string; sub
   );
 }
 
-export function PaginationControl({ meta: pageMeta, onPage }: { meta?: { page: number; totalPages: number; total: number }; onPage: (page: number) => void }) {
+export function PaginationControl({ meta: pageMeta, onPage }: { meta?: { page: number; totalPages: number; total: number; limit?: number }; onPage: (page: number) => void }) {
   if (!pageMeta || pageMeta.totalPages <= 1) return null;
+  const totalPages = Math.max(1, pageMeta.totalPages);
+  const start = Math.max(1, Math.min(pageMeta.page - 2, totalPages - 4));
+  const end = Math.min(totalPages, start + 4);
+  const pages = Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  const limit = pageMeta.limit ?? 20;
+  const firstItem = (pageMeta.page - 1) * limit + 1;
+  const lastItem = Math.min(pageMeta.total, pageMeta.page * limit);
   return (
-    <nav className="mt-8 flex items-center justify-center gap-2" aria-label="Pagination">
+    <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
       <Button variant="outline" size="sm" disabled={pageMeta.page <= 1} onClick={() => onPage(pageMeta.page - 1)} aria-label="Previous page"><ChevronLeft className="h-4 w-4" /></Button>
-      {Array.from({ length: Math.min(5, pageMeta.totalPages) }, (_, i) => {
-        const start = Math.max(1, Math.min(pageMeta.page - 2, pageMeta.totalPages - 4));
-        const page = start + i;
-        return <button key={page} onClick={() => onPage(page)} className={cx('h-8 w-8 rounded-lg text-sm font-semibold', page === pageMeta.page ? 'bg-brand-500 text-white' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800')}>{page}</button>;
-      })}
+      {start > 1 && <><button onClick={() => onPage(1)} className="h-9 min-w-9 rounded-lg px-2 text-sm text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800" aria-label="Page 1">1</button><span className="px-1 text-gray-400" aria-hidden="true">…</span></>}
+      {pages.map((page) => <button key={page} onClick={() => onPage(page)} aria-label={`Page ${page}`} aria-current={page === pageMeta.page ? 'page' : undefined} className={cx('h-9 min-w-9 rounded-lg px-2 text-sm font-semibold', page === pageMeta.page ? 'bg-brand-500 text-white' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800')}>{page}</button>)}
+      {end < totalPages && <><span className="px-1 text-gray-400" aria-hidden="true">…</span><button onClick={() => onPage(totalPages)} className="h-9 min-w-9 rounded-lg px-2 text-sm text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800" aria-label={`Page ${totalPages}`}>{totalPages}</button></>}
       <Button variant="outline" size="sm" disabled={pageMeta.page >= pageMeta.totalPages} onClick={() => onPage(pageMeta.page + 1)} aria-label="Next page"><ChevronRight className="h-4 w-4" /></Button>
+      <span className="w-full pt-1 text-center text-xs text-gray-500 sm:w-auto sm:pl-2 sm:pt-0">Showing {firstItem}–{lastItem} of {pageMeta.total}</span>
     </nav>
   );
 }

@@ -2,7 +2,7 @@ import { env } from '../config/env.js';
 import { AppError } from '../errors.js';
 import { convert } from '../utils/money.js';
 
-export const SUPPORTED_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CNY', 'GHS', 'NGN', 'KES', 'INR', 'BRL'];
+export const SUPPORTED_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CNY', 'GHS', 'NGN', 'KES', 'INR', 'BRL', 'RWF'];
 
 type RateCache = { rates: Record<string, number>; fetchedAt: number };
 let cache: RateCache | null = null;

@@ -11,6 +11,7 @@ import { api, errorMessage } from '@/services/api';
 import { useCart } from '@/hooks/useShop';
 import { useMoney } from '@/hooks/useMoney';
 import { useUIStore } from '@/store/ui';
+import { usePreferences } from '@/store/preferences';
 import { Button, Card, EmptyState, Input, Select, Skeleton, cx } from '@/components/ui';
 import type { Order, Payment } from '@/types';
 
@@ -32,6 +33,8 @@ const checkoutSchema = z.object({
   paymentMethod: z.enum(['STRIPE', 'PAYPAL', 'MTN_MOMO', 'AIRTEL_MONEY']),
   currency: z.string().min(3).max(3),
   notes: z.string().optional(),
+}).refine((checkout) => checkout.sameAsShipping || Boolean(checkout.billingAddress), {
+  path: ['billingAddress'], message: 'Enter billing details or use the shipping address',
 });
 type CheckoutForm = z.infer<typeof checkoutSchema>;
 
@@ -45,6 +48,7 @@ export default function Checkout() {
   const { data: cart, isLoading } = useCart();
   const { toast } = useUIStore();
   const { formatMoney } = useMoney();
+  const { country } = usePreferences();
   const [paymentState, setPaymentState] = useState<PaymentState | null>(null);
   const [paid, setPaid] = useState(false);
   const { data: methods } = useQuery({ queryKey: ['payment-methods'], queryFn: async () => (await api.get<any[]>('/payments/methods')).data });
@@ -53,7 +57,7 @@ export default function Checkout() {
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
       sameAsShipping: true, deliveryMethod: 'STANDARD', paymentMethod: 'STRIPE', currency: 'USD',
-      shippingAddress: { fullName: '', phone: '', line1: '', line2: '', city: '', state: '', postalCode: '', country: 'US' },
+      shippingAddress: { fullName: '', phone: '', line1: '', line2: '', city: '', state: '', postalCode: '', country },
     },
   });
   const paymentMethod = form.watch('paymentMethod');
@@ -146,12 +150,13 @@ export default function Checkout() {
             <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" {...form.register('sameAsShipping')} className="h-4 w-4 accent-brand-500" /> Billing address is the same as shipping</label>
             {!sameAsShipping && (
               <div className="mt-4 grid gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2 dark:border-gray-800">
-                <Input label="Billing full name" {...form.register('billingAddress.fullName')} />
-                <Input label="Billing phone" {...form.register('billingAddress.phone')} />
-                <div className="sm:col-span-2"><Input label="Billing street" {...form.register('billingAddress.line1')} /></div>
-                <Input label="Billing city" {...form.register('billingAddress.city')} />
-                <Input label="Billing postal code" {...form.register('billingAddress.postalCode')} />
-                <Input label="Billing country" maxLength={2} {...form.register('billingAddress.country')} />
+                <Input label="Billing full name" required {...form.register('billingAddress.fullName')} error={form.formState.errors.billingAddress?.fullName?.message} />
+                <Input label="Billing phone" required {...form.register('billingAddress.phone')} error={form.formState.errors.billingAddress?.phone?.message} />
+                <div className="sm:col-span-2"><Input label="Billing street" required {...form.register('billingAddress.line1')} error={form.formState.errors.billingAddress?.line1?.message} /></div>
+                <Input label="Billing city" required {...form.register('billingAddress.city')} error={form.formState.errors.billingAddress?.city?.message} />
+                <Input label="Billing postal code" required {...form.register('billingAddress.postalCode')} error={form.formState.errors.billingAddress?.postalCode?.message} />
+                <Input label="Billing country" required maxLength={2} {...form.register('billingAddress.country')} error={form.formState.errors.billingAddress?.country?.message} />
+                {form.formState.errors.billingAddress?.message && <p className="text-sm text-red-600 sm:col-span-2">{form.formState.errors.billingAddress.message}</p>}
               </div>
             )}
           </Card>
@@ -181,7 +186,7 @@ export default function Checkout() {
                 </label>
               ))}
             </div>
-            <div className="mt-4"><Select label="Currency" {...form.register('currency')} defaultValue="USD"><option>USD</option><option>EUR</option><option>GBP</option><option>GHS</option><option>NGN</option><option>CNY</option></Select></div>
+            <div className="mt-4 rounded-lg bg-gray-50 px-3 py-2 text-sm dark:bg-gray-800"><span className="font-medium">Payment currency: USD.</span><span className="ml-1 text-gray-500">Prices on the site follow your selected display currency.</span></div>
           </Card>
         </div>
 

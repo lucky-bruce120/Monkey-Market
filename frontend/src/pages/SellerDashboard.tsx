@@ -175,7 +175,12 @@ export function SellerProducts() {
   const products = useQuery({
     queryKey: ['seller-products', page],
     queryFn: async () => { const response = await api.get<Product[]>('/seller/products?page=' + page); return { items: response.data, meta: response.meta as PaginationMeta }; },
+    refetchInterval: 15000,
   });
+  useEffect(() => {
+    const lastPage = products.data?.meta.totalPages;
+    if (lastPage && page > lastPage) setPage(lastPage);
+  }, [page, products.data?.meta.totalPages]);
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/seller/products/${id}`),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seller-products'] }); queryClient.invalidateQueries({ queryKey: ['seller-dashboard'] }); toast('Product deleted'); },
@@ -221,7 +226,7 @@ function ShipmentControls({ orderId }: { orderId: string }) {
   const order = useQuery({ queryKey: ['seller-order-detail', orderId], queryFn: async () => (await api.get<Order>(`/orders/${orderId}`)).data });
   const patch = useMutation({
     mutationFn: ({ id, body }: { id: string; body: unknown }) => api.patch(`/seller/shipments/${id}`, body),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seller-order-detail', orderId] }); toast('Shipment updated'); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seller-order-detail', orderId] }); queryClient.invalidateQueries({ queryKey: ['seller-orders'] }); queryClient.invalidateQueries({ queryKey: ['seller-dashboard'] }); queryClient.invalidateQueries({ queryKey: ['tracking'] }); toast('Shipment updated'); },
     onError: (error) => toast(errorMessage(error), 'error'),
   });
   const shipment = order.data?.shipments?.[0];
@@ -241,6 +246,7 @@ export function SellerOrders() {
   const orders = useQuery({
     queryKey: ['seller-orders', page, status],
     queryFn: async () => { const params = new URLSearchParams({ page: String(page) }); if (status) params.set('status', status); const response = await api.get<SellerOrder[]>('/seller/orders?' + params); return { items: response.data, meta: response.meta as PaginationMeta }; },
+    refetchInterval: 15000,
   });
   return (
     <div className="space-y-6">
@@ -352,9 +358,9 @@ export function SellerStoreSettings() {
   const queryClient = useQueryClient();
   const dashboard = useQuery({ queryKey: ['seller-dashboard'], queryFn: async () => (await api.get<SellerDashboard>('/seller/dashboard')).data });
   const store = dashboard.data?.seller.store;
-  const [form, setForm] = useState({ name: '', description: '', logoUrl: '', bannerUrl: '', location: '', country: 'US' });
+  const [form, setForm] = useState({ name: '', description: '', logoUrl: '', bannerUrl: '', location: '', country: 'RW' });
   useEffect(() => {
-    if (store) setForm({ name: store.name, description: store.description, logoUrl: store.logoUrl ?? '', bannerUrl: store.bannerUrl ?? '', location: store.location ?? '', country: store.country ?? 'US' });
+    if (store) setForm({ name: store.name, description: store.description, logoUrl: store.logoUrl ?? '', bannerUrl: store.bannerUrl ?? '', location: store.location ?? '', country: store.country ?? 'RW' });
   }, [store?.id, store?.name, store?.description, store?.logoUrl, store?.bannerUrl, store?.location, store?.country]);
   const save = useMutation({
     mutationFn: () => api.patch('/seller/store', form),
@@ -363,7 +369,7 @@ export function SellerStoreSettings() {
   });
   return (
     <div className="space-y-6"><SectionHeading title="Store settings" subtitle="Customise how your storefront looks." />
-      <Card className="p-6"><form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }} className="grid gap-4 sm:grid-cols-2"><Input label="Store name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} /><Input label="Location" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /><Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} className="sm:col-span-2" /><Input label="Logo URL" value={form.logoUrl} onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} /><Input label="Banner URL" value={form.bannerUrl} onChange={(e) => setForm({ ...form, bannerUrl: e.target.value })} /><Select label="Country" value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })}>{['US', 'GB', 'DE', 'FR', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'].map((c) => <option key={c}>{c}</option>)}</Select><div className="sm:col-span-2"><Button type="submit" loading={save.isPending}><CheckCircle2 className="h-4 w-4" />Save store settings</Button></div></form></Card>
+      <Card className="p-6"><form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }} className="grid gap-4 sm:grid-cols-2"><Input label="Store name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} /><Input label="Location" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /><Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} className="sm:col-span-2" /><Input label="Logo URL" type="url" value={form.logoUrl} onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} /><Input label="Banner URL" type="url" value={form.bannerUrl} onChange={(e) => setForm({ ...form, bannerUrl: e.target.value })} /><Select label="Country" value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })}>{['RW', 'US', 'GB', 'DE', 'FR', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'].map((c) => <option key={c}>{c}</option>)}</Select><div className="sm:col-span-2"><Button type="submit" loading={save.isPending}><CheckCircle2 className="h-4 w-4" />Save store settings</Button></div></form></Card>
     </div>
   );
 }

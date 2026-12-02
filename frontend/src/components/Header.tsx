@@ -13,8 +13,8 @@ import { SearchBar } from './SearchBar';
 import { cx } from './ui';
 
 const supplier = ['Electronics', 'Fashion', 'Home & Living', 'Beauty', 'Sports & Outdoors', 'Books', 'Toys & Games'];
-const currencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CNY', 'GHS', 'NGN', 'KES', 'INR', 'BRL'];
-const countries = ['US', 'GB', 'DE', 'FR', 'CN', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'];
+const currencies = ['RWF', 'USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CNY', 'GHS', 'NGN', 'KES', 'INR', 'BRL'];
+const countries = ['RW', 'US', 'GB', 'DE', 'FR', 'CN', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'];
 const languages = [{ code: 'en', name: 'English' }, { code: 'rw', name: 'Ikinyarwanda' }, { code: 'fr', name: 'Français' }];
 
 export function Header() {

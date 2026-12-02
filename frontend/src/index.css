@@ -22,3 +22,8 @@
 *::-webkit-scrollbar { width: 8px; height: 8px; }
 *::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 999px; }
 .dark *::-webkit-scrollbar-thumb { background: #4b5563; }
+
+@media (max-width: 640px) {
+  .overflow-x-auto table { min-width: 680px; }
+  input, select, textarea, button { max-width: 100%; }
+}

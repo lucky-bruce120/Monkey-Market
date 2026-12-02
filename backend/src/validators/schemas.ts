@@ -10,8 +10,8 @@ export const registerSchema = z.object({
   firstName: name,
   lastName: name,
   phone: z.string().max(30).optional(),
-  country: z.string().min(2).max(2).default('US'),
-  currency: z.string().min(3).max(3).default('USD'),
+  country: z.string().regex(/^[A-Z]{2}$/).default('RW'),
+  currency: z.literal('USD').default('USD'),
   locale: z.string().min(2).max(5).default('en'),
   timezone: z.string().max(64).default('UTC'),
   guestId: z.string().optional(),
@@ -24,7 +24,7 @@ export const sellerRegisterSchema = registerSchema.extend({
   storeSlug: z.string().regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers and dashes').min(3).max(60),
   storeDescription: z.string().max(2000).optional(),
   location: z.string().max(80).optional(),
-  country: z.string().min(2).max(2).default('US'),
+  country: z.string().regex(/^[A-Z]{2}$/).default('RW'),
 });
 
 export const loginSchema = z.object({
@@ -57,11 +57,11 @@ export const productSchema = z.object({
   flashStart: z.string().datetime().nullable().optional(),
   flashEnd: z.string().datetime().nullable().optional(),
   weight: z.number().positive().nullable().optional(),
-  currency: z.string().min(3).max(3).default('USD'),
-  country: z.string().min(2).max(2).default('US'),
+  currency: z.string().regex(/^[A-Z]{3}$/).default('USD'),
+  country: z.string().regex(/^[A-Z]{2}$/).default('RW'),
   specifications: z.record(z.string(), z.unknown()).optional(),
   shippingInfo: z.record(z.string(), z.unknown()).optional(),
-  images: z.array(z.object({ url: mediaUrl, publicId: z.string().optional(), alt: z.string().optional() })).min(1, 'Add at least one image').optional(),
+  images: z.array(z.object({ url: mediaUrl, publicId: z.string().optional(), alt: z.string().optional() })).min(1, 'Add at least one image'),
   variants: z.array(z.object({ name: name, sku: z.string().min(2), price: z.number().positive().optional(), stock: z.number().int().min(0).default(0), attributes: z.record(z.string(), z.unknown()) })).optional(),
 });
 
@@ -70,18 +70,20 @@ export const productQuerySchema = z.object({
   category: z.string().optional(),
   brand: z.string().optional(),
   seller: z.string().optional(),
-  country: z.string().optional(),
+  country: z.string().regex(/^[A-Z]{2}$/).optional(),
   availability: z.enum(['all', 'in-stock', 'out-of-stock']).optional(),
   discount: z.enum(['all', 'discounted']).optional(),
-  minPrice: z.coerce.number().optional(),
-  maxPrice: z.coerce.number().optional(),
-  minRating: z.coerce.number().optional(),
+  minPrice: z.coerce.number().min(0).optional(),
+  maxPrice: z.coerce.number().min(0).optional(),
+  minRating: z.coerce.number().min(0).max(5).optional(),
   sort: z.enum(['relevance', 'price-asc', 'price-desc', 'newest', 'rating', 'best-selling', 'discount']).default('relevance'),
-  page: z.coerce.number().optional(),
-  limit: z.coerce.number().optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
   ids: z.string().optional(),
   featured: z.enum(['true', 'false']).optional(),
   flash: z.enum(['true', 'false']).optional(),
+}).refine((query) => query.minPrice === undefined || query.maxPrice === undefined || query.minPrice <= query.maxPrice, {
+  path: ['maxPrice'], message: 'Maximum price must be at least the minimum price',
 });
 
 export const cartSchema = z.object({
@@ -110,7 +112,9 @@ export const checkoutSchema = z.object({
   paymentMethod: z.enum(['STRIPE', 'PAYPAL', 'MTN_MOMO', 'AIRTEL_MONEY']),
   couponCode: z.string().optional(),
   notes: z.string().max(1000).optional(),
-  currency: z.string().min(3).max(3).default('USD'),
+  currency: z.string().regex(/^[A-Z]{3}$/).default('RWF'),
+}).refine((checkout) => checkout.sameAsShipping || Boolean(checkout.billingAddress), {
+  path: ['billingAddress'], message: 'Enter a billing address or select same as shipping',
 });
 
 export const reviewSchema = z.object({

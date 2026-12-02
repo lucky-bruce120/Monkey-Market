@@ -13,6 +13,7 @@ export function useProducts(filters: ProductFilters = {}) {
       const response = await api.get<Product[]>('/catalog/products?' + params.toString());
       return { items: response.data, meta: response.meta as PaginationMeta };
     },
+    refetchInterval: 20000,
   });
 }
 
@@ -37,7 +38,7 @@ export function useWishlist(enabled = true) {
 }
 
 export function useNotifications(enabled = true) {
-  return useQuery({ queryKey: ['notifications'], enabled, queryFn: async () => (await api.get<Notification[]>('/user/notifications?limit=10')).data });
+  return useQuery({ queryKey: ['notifications'], enabled, queryFn: async () => (await api.get<Notification[]>('/user/notifications?limit=10')).data, refetchInterval: enabled ? 15000 : false });
 }
 
 export function useStorefront(slug: string | undefined, filters: ProductFilters = {}) {
@@ -50,6 +51,7 @@ export function useStorefront(slug: string | undefined, filters: ProductFilters 
       const response = await api.get<{ products: Product[]; store: Store; reviews: Review[] }>(`/catalog/stores/${slug}?${params}`);
       return { ...response.data, meta: response.meta as PaginationMeta };
     },
+    refetchInterval: 20000,
   });
 }
 

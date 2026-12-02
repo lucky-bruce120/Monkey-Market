@@ -78,7 +78,7 @@ export function ProductFilters({ filters, onChange, open, setOpen }: { filters: 
               <p className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-400">Ships from</p>
               <select value={filters.country ?? ''} onChange={(e) => set('country', e.target.value)} className="w-full rounded-lg border border-gray-200 bg-white p-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                 <option value="">Anywhere</option>
-                {['US', 'CN', 'GH', 'GB', 'DE', 'IN'].map((c) => <option key={c} value={c}>{c}</option>)}
+                {['RW', 'US', 'CN', 'GH', 'GB', 'DE', 'IN'].map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
             <div>

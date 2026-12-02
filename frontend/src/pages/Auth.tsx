@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { api, errorMessage, getGuestId } from '@/services/api';
 import { useAuthStore } from '@/store/auth';
@@ -12,8 +13,8 @@ import { Logo } from '@/components/Logo';
 
 type SessionResult = { accessToken: string; user: User; devVerificationToken?: string };
 
-const countries = ['US', 'GB', 'DE', 'FR', 'CN', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'];
-const currencies = ['USD', 'EUR', 'GBP', 'GHS', 'NGN', 'KES', 'INR', 'BRL', 'CAD', 'AUD', 'JPY'];
+const countries = ['RW', 'US', 'GB', 'DE', 'FR', 'CN', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'];
+const currencies = ['RWF', 'USD', 'EUR', 'GBP', 'GHS', 'NGN', 'KES', 'INR', 'BRL', 'CAD', 'AUD', 'JPY'];
 
 function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle: string; children: React.ReactNode; footer?: React.ReactNode }) {
   return (
@@ -63,6 +64,7 @@ function AccountTypeSwitch({ active }: { active: 'customer' | 'seller' }) {
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const setSession = useAuthStore((s) => s.setSession);
   const { toast } = useUIStore();
@@ -76,6 +78,7 @@ export function LoginPage() {
     try {
       const { data } = await api.post<SessionResult>('/auth/login', { email, password, guestId: getGuestId() });
       setSession({ accessToken: data.accessToken, user: data.user });
+      void queryClient.invalidateQueries();
       toast(`Welcome back, ${data.user.profile?.firstName ?? 'shopper'}!`);
       navigate(params.get('redirect') || (data.user.role === 'SELLER' ? '/seller' : ['ADMIN', 'SUPER_ADMIN'].includes(data.user.role) ? '/admin' : '/'));
     } catch (error) {
@@ -102,9 +105,10 @@ export function LoginPage() {
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const setSession = useAuthStore((s) => s.setSession);
   const { toast } = useUIStore();
-  const { currency, country, setLocale } = usePreferences();
+  const { currency, country, setCurrency, setCountry, setLocale } = usePreferences();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', currency, country, locale: '' });
   const [loading, setLoading] = useState(false);
   const field = (key: keyof typeof form) => (event: { target: { value: string } }) => setForm({ ...form, [key]: event.target.value });
@@ -115,6 +119,9 @@ export function RegisterPage() {
     try {
       const { data } = await api.post<SessionResult>('/auth/register', { ...form, guestId: getGuestId() });
       setSession({ accessToken: data.accessToken, user: data.user });
+      void queryClient.invalidateQueries();
+      setCurrency(form.currency);
+      setCountry(form.country);
       setLocale(form.locale);
       if (data.devVerificationToken) toast(`Verify your email using token ${data.devVerificationToken}`, 'info');
       else toast('Account created. Check your inbox to verify your email.');
@@ -156,9 +163,10 @@ export function RegisterPage() {
 
 export function SellerRegisterPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const setSession = useAuthStore((s) => s.setSession);
   const { toast } = useUIStore();
-  const { country, setLocale } = usePreferences();
+  const { country, setCountry, setLocale } = usePreferences();
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', storeName: '', storeSlug: '', location: '', country, locale: '' });
   const [loading, setLoading] = useState(false);
   const field = (key: keyof typeof form) => (event: { target: { value: string } }) => setForm({ ...form, [key]: event.target.value });
@@ -169,6 +177,8 @@ export function SellerRegisterPage() {
     try {
       const { data } = await api.post<SessionResult>('/auth/register/seller', form);
       setSession({ accessToken: data.accessToken, user: data.user });
+      void queryClient.invalidateQueries();
+      setCountry(form.country);
       setLocale(form.locale);
       toast('Store submitted for review. You can set up products while you wait.');
       navigate('/seller');
@@ -276,6 +286,8 @@ export function ResetPasswordPage() {
 
 export function VerifyEmailPage() {
   const [params] = useSearchParams();
+  const queryClient = useQueryClient();
+  const refreshMe = useAuthStore((state) => state.refreshMe);
   const { toast } = useUIStore();
   const [token, setToken] = useState(params.get('token') ?? '');
   const [loading, setLoading] = useState(false);
@@ -287,6 +299,10 @@ export function VerifyEmailPage() {
     try {
       await api.post('/auth/verify-email', { token });
       setDone(true);
+      if (useAuthStore.getState().token) {
+        await refreshMe();
+        await queryClient.invalidateQueries();
+      }
       toast('Email verified successfully.');
     } catch (error) {
       toast(errorMessage(error), 'error');
@@ -301,7 +317,7 @@ export function VerifyEmailPage() {
         <div className="flex flex-col items-center py-6 text-center"><CheckCircle2 className="h-12 w-12 text-emerald-500" /><p className="mt-3 font-semibold">Your email is verified.</p></div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <Input label="Verification code" value={token} onChange={(e) => setToken(e.target.value.replace(/\D/g, '').slice(0, 6))} required minLength={6} maxLength={6} inputMode="numeric" />
+          <Input label="Verification code or email link token" value={token} onChange={(e) => setToken(e.target.value.trim())} required minLength={6} maxLength={80} autoCapitalize="none" autoComplete="one-time-code" />
           <Button type="submit" loading={loading} size="lg" className="w-full">Verify email</Button>
         </form>
       )}
