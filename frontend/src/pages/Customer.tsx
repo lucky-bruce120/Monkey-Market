@@ -122,7 +122,7 @@ export function ProfilePage() {
               <div className="flex justify-between"><span className="text-gray-500">Email status</span><span className={cx('font-medium', user?.emailVerified ? 'text-emerald-600' : 'text-amber-600')}>{user?.emailVerified ? 'Verified' : 'Not verified'}</span></div>
               <div className="flex justify-between"><span className="text-gray-500">Member since</span><span>{date(user?.createdAt)}</span></div>
             </div>
-            {!user?.emailVerified && <Link to={`/verify-email?token=${encodeURIComponent(localStorage.getItem('mm_verify_token') ?? '')}`} className="mt-4 block text-sm text-brand-600 hover:underline">Verify your email â†’</Link>}
+            {!user?.emailVerified && <Link to={`/verify-email?token=${encodeURIComponent(localStorage.getItem('mm_verify_token') ?? '')}`} className="mt-4 block text-sm text-brand-600 hover:underline">Verify your email</Link>}
           </Card>
           <Card className="p-6">
             <h2 className="font-semibold text-ink dark:text-white">Change password</h2>
@@ -218,7 +218,7 @@ export function OrderDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <Link to="/orders" className="text-sm text-brand-600 hover:underline">â† Back to orders</Link>
+      <Link to="/orders" className="text-sm text-brand-600 hover:underline">Back to orders</Link>
       <PageTitle title={`Order ${current.orderNumber}`} subtitle={`Placed ${dateTime(current.createdAt)}`} action={<Badge tone={statusTone(current.status)}>{titleCase(current.status)}</Badge>} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
