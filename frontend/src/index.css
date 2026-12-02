@@ -1,0 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-paper text-ink antialiased; }
+  ::selection { @apply bg-brand-200 text-brand-900; }
+  :focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
+}
+
+@layer components {
+  .container-page { @apply mx-auto w-full max-w-[1400px] px-4 sm:px-6; }
+  .section-title { @apply text-2xl font-bold tracking-tight text-ink dark:text-white sm:text-3xl; }
+  .prose-market { @apply leading-relaxed text-gray-600 dark:text-gray-300; }
+}
+
+/* Thin, unobtrusive scrollbars for marketplace tables and carousels. */
+* { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 999px; }
+.dark *::-webkit-scrollbar-thumb { background: #4b5563; }

@@ -1,0 +1,23 @@
+# Local secrets and environment configuration
+.env
+.env.*
+!.env.example
+
+# Dependencies and generated output
+node_modules/
+**/node_modules/
+**/dist/
+coverage/
+*.tsbuildinfo
+
+# Local data and uploaded files
+backend/.data/
+backend/uploads/
+uploads/
+
+# Editor and operating-system files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+/sudo
