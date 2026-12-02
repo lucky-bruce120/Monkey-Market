@@ -85,22 +85,6 @@ export function LoginPage() {
     }
   };
 
-  const demo = async (demoEmail: string) => {
-    setEmail(demoEmail);
-    setPassword('Passw0rd!');
-    setLoading(true);
-    try {
-      const { data } = await api.post<SessionResult>('/auth/login', { email: demoEmail, password: 'Passw0rd!', guestId: getGuestId() });
-      setSession({ accessToken: data.accessToken, user: data.user });
-      toast('Signed in with a demo account');
-      navigate(params.get('redirect') || (['ADMIN', 'SUPER_ADMIN'].includes(data.user.role) ? '/admin' : data.user.role === 'SELLER' ? '/seller' : '/'));
-    } catch (error) {
-      toast(errorMessage(error), 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <AuthShell
       title="Welcome back"
@@ -112,18 +96,6 @@ export function LoginPage() {
         <PasswordInput label="Password" value={password} onChange={setPassword} />
         <Button type="submit" loading={loading} className="w-full" size="lg">Sign in</Button>
       </form>
-      <div className="mt-6 rounded-xl bg-gray-50 p-4 dark:bg-gray-800/60">
-        <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Demo accounts · Passw0rd!</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {[
-            ['Customer', 'customer@monkeymarket.test'],
-            ['Seller', 'seller@monkeymarket.test'],
-            ['Admin', 'admin@monkeymarket.test'],
-          ].map(([label, address]) => (
-            <button key={address} onClick={() => void demo(address)} disabled={loading} className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:border-brand-400 hover:text-brand-600 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">{label}</button>
-          ))}
-        </div>
-      </div>
     </AuthShell>
   );
 }
