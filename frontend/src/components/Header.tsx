@@ -44,13 +44,14 @@ export function Header() {
       <div className="bg-ink px-4 py-1.5 text-center text-[11px] font-medium text-gray-200">
         <span className="text-brand-400">Free shipping</span> on orders over $100 · <Link to="/flash-deals" className="underline decoration-brand-400 underline-offset-2">Flash deals updated daily</Link> · <span className="hidden sm:inline">Shop Smart. Trade Global.</span>
       </div>
-      <div className="mx-auto flex h-[72px] max-w-[1400px] items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-[64px] w-full min-w-0 max-w-[1400px] items-center gap-2 px-3 sm:h-[72px] sm:gap-4 sm:px-6">
         <button onClick={() => setMobileMenu(!mobileMenu)} className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden dark:text-gray-300" aria-label="Toggle menu">
           {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
-        <Logo />
+        <Logo compact className="sm:hidden" />
+        <Logo className="hidden sm:inline-flex" />
         <div className="hidden max-w-2xl flex-1 md:block"><SearchBar /></div>
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
           <div className="relative">
             <button onClick={() => setLocaleOpen(!localeOpen)} aria-label={t('language', 'Language and region')} className="flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
               <Globe className="h-5 w-5" />
