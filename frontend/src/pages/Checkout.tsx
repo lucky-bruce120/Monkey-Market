@@ -12,7 +12,7 @@ import { useCart } from '@/hooks/useShop';
 import { useMoney } from '@/hooks/useMoney';
 import { useUIStore } from '@/store/ui';
 import { usePreferences } from '@/store/preferences';
-import { Button, Card, EmptyState, Input, Select, Skeleton, cx } from '@/components/ui';
+import { Button, Card, EmptyState, Input, Skeleton, cx } from '@/components/ui';
 import type { Order, Payment } from '@/types';
 
 const addressSchema = z.object({
