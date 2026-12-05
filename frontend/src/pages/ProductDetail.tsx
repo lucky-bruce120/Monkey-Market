@@ -165,10 +165,10 @@ export default function ProductDetail() {
                 <span className={cx('text-xs', stock > 0 ? 'text-emerald-600' : 'text-red-600')}>{stock > 0 ? `${stock} in stock` : 'Out of stock'}</span>
               </div>
               {canShop ? (
-                <div className="flex flex-wrap gap-3">
-                  <Button size="lg" className="flex-1" loading={addToCart.isPending} disabled={stock === 0} onClick={() => addToCart.mutate()}><ShoppingCart className="h-5 w-5" /> {t('addToCart', 'Add to cart')}</Button>
-                  <Button size="lg" variant="secondary" loading={buyNow.isPending} disabled={stock === 0} onClick={() => buyNow.mutate()}>{t('buyNow', 'Buy now')}</Button>
-                  <Button size="lg" variant="outline" onClick={() => user ? wishlist.mutate() : navigate('/login?redirect=' + encodeURIComponent(window.location.pathname))} aria-label="Save to wishlist"><Heart className="h-5 w-5" /></Button>
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+                  <Button size="lg" className="col-span-2 w-full whitespace-nowrap sm:col-span-1 sm:w-auto sm:flex-1" loading={addToCart.isPending} disabled={stock === 0} onClick={() => addToCart.mutate()}><ShoppingCart className="h-5 w-5 shrink-0" /> {t('addToCart', 'Add to cart')}</Button>
+                  <Button size="lg" variant="secondary" className="w-full whitespace-nowrap sm:w-auto" loading={buyNow.isPending} disabled={stock === 0} onClick={() => buyNow.mutate()}>{t('buyNow', 'Buy now')}</Button>
+                  <Button size="lg" variant="outline" className="w-full sm:w-auto" onClick={() => user ? wishlist.mutate() : navigate('/login?redirect=' + encodeURIComponent(window.location.pathname))} aria-label="Save to wishlist"><Heart className="h-5 w-5" /></Button>
                 </div>
               ) : <p className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-500 dark:bg-gray-800">Seller accounts cannot place orders.</p>}
             </div>
@@ -181,16 +181,16 @@ export default function ProductDetail() {
           </div>
 
           {product.seller?.store && (
-            <div className="mt-4 flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
+            <div className="mt-4 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900 sm:flex sm:gap-4">
               <img src={product.seller.store.logoUrl ?? '/favicon.svg'} alt="" className="h-12 w-12 rounded-xl object-cover" />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 sm:flex-1">
                 <p className="text-sm font-semibold">{product.seller.store.name}</p>
-                <p className="text-xs text-gray-400">{product.seller.store.location ?? 'International'} · Verified seller</p>
+                <p className="break-words text-xs text-gray-400">{product.seller.store.location ?? 'International'} · Verified seller</p>
               </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <Link to={`/store/${product.seller.store.slug}`}><Button variant="outline" size="sm"><StoreIcon className="h-4 w-4" /> {t('visitStore', 'Visit store')}</Button></Link>
+              <div className="col-span-2 grid min-w-0 grid-cols-2 gap-2 sm:ml-auto sm:flex sm:shrink-0 sm:items-center">
+                <Link className="min-w-0" to={`/store/${product.seller.store.slug}`}><Button className="w-full whitespace-nowrap px-2" variant="outline" size="sm"><StoreIcon className="h-4 w-4 shrink-0" /> {t('visitStore', 'Visit store')}</Button></Link>
                 {chatPath && !(user?.role === 'SELLER' && user.id === sellerUserId) && (
-                  <Button size="sm" onClick={openSellerChat}><MessageSquare className="h-4 w-4" /> {t('messageSeller', 'Message seller')}</Button>
+                  <Button className="w-full whitespace-nowrap px-2" size="sm" onClick={openSellerChat}><MessageSquare className="h-4 w-4 shrink-0" /> {t('messageSeller', 'Message seller')}</Button>
                 )}
               </div>
             </div>
@@ -199,9 +199,9 @@ export default function ProductDetail() {
       </div>
 
       <div className="mt-12">
-        <div className="flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-gray-800">
+        <div className="grid grid-cols-2 gap-1 border-b border-gray-200 dark:border-gray-800 sm:flex sm:flex-wrap">
           {(['description', 'specifications', 'reviews', 'shipping'] as const).map((key) => (
-            <button key={key} onClick={() => setTab(key)} className={cx('whitespace-nowrap px-5 py-3 text-sm font-semibold capitalize', tab === key ? 'border-b-2 border-brand-500 text-brand-600' : 'text-gray-500 hover:text-ink')}>{key}{key === 'reviews' ? ` (${product.reviewCount})` : ''}</button>
+            <button key={key} onClick={() => setTab(key)} className={cx('whitespace-nowrap px-2 py-3 text-xs font-semibold capitalize sm:px-5 sm:text-sm', tab === key ? 'border-b-2 border-brand-500 text-brand-600' : 'text-gray-500 hover:text-ink')}>{key}{key === 'reviews' ? ` (${product.reviewCount})` : ''}</button>
           ))}
         </div>
         <div className="rounded-b-2xl border-x border-b border-gray-100 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
