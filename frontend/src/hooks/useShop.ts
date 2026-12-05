@@ -26,7 +26,7 @@ export function useProduct(idOrSlug: string | undefined) {
 }
 
 export function useCategories() {
-  return useQuery({ queryKey: ['categories'], queryFn: async () => (await api.get<Category[]>('/catalog/categories')).data, staleTime: 10 * 60_000 });
+  return useQuery({ queryKey: ['categories'], queryFn: async () => (await api.get<Category[]>('/catalog/categories')).data, staleTime: 0, refetchOnMount: 'always', retry: 1 });
 }
 
 export function useCart() {

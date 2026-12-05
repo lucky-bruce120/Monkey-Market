@@ -28,7 +28,7 @@ miscRoutes.get('/pages/:slug', (req, res) => {
 });
 miscRoutes.post('/contact', validate(z.object({ name: z.string().min(2), email: z.email(), subject: z.string().min(2), message: z.string().min(10) })), asyncHandler(async (req, res) => ok(res, await cms.submitContact(req.body))));
 miscRoutes.get('/uploads/signature', asyncHandler(async (req, res) => ok(res, await uploadSignature(String(req.query.folder ?? 'products')))));
-miscRoutes.post('/uploads', authenticate, requireRoles('SELLER', 'ADMIN', 'SUPER_ADMIN'), upload.single('file'), (req, res) => {
+miscRoutes.post('/uploads', authenticate, requireRoles('SELLER', 'SUPER_ADMIN'), upload.single('file'), (req, res) => {
   const file = (req as any).file as Express.Multer.File | undefined;
   const url = localFileUrl(file);
   if (!url) return ok(res, null, 400);

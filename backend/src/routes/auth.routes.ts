@@ -66,4 +66,4 @@ authRoutes.get('/csrf', (_req, res) => {
   res.cookie('mm_csrf', token, { httpOnly: false, sameSite: 'lax', secure: env.nodeEnv === 'production', path: '/' });
   return ok(res, { csrfToken: token, cookieName: 'mm_csrf' });
 });
-authRoutes.get('/permissions', authenticate, asyncHandler(async (req, res) => ok(res, { role: req.user!.role, privileged: ['ADMIN', 'SUPER_ADMIN'].includes(req.user!.role) })));
+authRoutes.get('/permissions', authenticate, asyncHandler(async (req, res) => ok(res, { role: req.user!.role, privileged: req.user!.role === 'SUPER_ADMIN' })));

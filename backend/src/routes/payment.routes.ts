@@ -8,7 +8,7 @@ import { asyncHandler, ok } from '../utils/http.js';
 export const paymentRoutes = Router();
 
 paymentRoutes.get('/methods', (_req, res) => ok(res, payments.availablePaymentMethods()));
-paymentRoutes.get('/transactions', authenticate, asyncHandler(async (req, res) => ok(res, await payments.listTransactions({ ...req.query, userId: req.user!.role === 'ADMIN' || req.user!.role === 'SUPER_ADMIN' ? undefined : req.user!.sub }))));
+paymentRoutes.get('/transactions', authenticate, asyncHandler(async (req, res) => ok(res, await payments.listTransactions({ ...req.query, userId: req.user!.role === 'SUPER_ADMIN' ? undefined : req.user!.sub }))));
 paymentRoutes.post('/dev/confirm', authenticate, validate(z.object({ paymentId: z.string().min(1) })), asyncHandler(async (req, res) => ok(res, await payments.confirmDevelopmentPayment(req.body.paymentId))));
 paymentRoutes.get('/order/:id', authenticate, asyncHandler(async (req, res) => ok(res, await payments.paymentForOrder(String(req.params.id), req.user!.sub))));
 

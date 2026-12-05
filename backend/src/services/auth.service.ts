@@ -90,8 +90,13 @@ export async function registerCustomer(input: any, req?: Request) {
 }
 
 export async function registerSeller(input: any, req?: Request) {
-  const slug = input.storeSlug;
-  if (await db.findFirst('Store', { where: { slug } })) throw conflict('That store URL is already taken.');
+  const baseSlug = String(input.storeName).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'store';
+  let slug = baseSlug;
+  let suffix = 2;
+  while (await db.findFirst('Store', { where: { slug } })) {
+    const tail = `-${suffix++}`;
+    slug = `${baseSlug.slice(0, 60 - tail.length)}${tail}`;
+  }
   const { user, verificationToken } = await createBaseUser(input, 'SELLER');
   const seller = await db.create('Seller', {
     userId: user.id,
@@ -222,7 +227,7 @@ export async function requestVerificationCode(userId: string) {
 
 export async function generateVerificationCodeForUser(adminId: string, targetUserId: string) {
   const admin = await db.findFirst('User', { where: { id: adminId } });
-  if (!admin || !['ADMIN', 'SUPER_ADMIN'].includes(admin.role)) throw forbidden('Only administrators can generate verification codes.');
+  if (!admin || admin.role !== 'SUPER_ADMIN') throw forbidden('Only a super administrator can generate verification codes.');
   const user = await db.findFirst('User', { where: { id: targetUserId } });
   if (!user) throw notFound('Account not found.');
   const code = String(randomInt(100000, 1000000));

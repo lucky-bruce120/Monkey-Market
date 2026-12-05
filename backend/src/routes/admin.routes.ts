@@ -8,14 +8,14 @@ import { asyncHandler, ok, paged } from '../utils/http.js';
 import { categorySchema, couponAdminSchema, promotionSchema, sellerVerifySchema } from '../validators/schemas.js';
 
 export const adminRoutes = Router();
-adminRoutes.use(authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'));
+adminRoutes.use(authenticate, requireRoles('SUPER_ADMIN'));
 
 const userUpdateSchema = z.object({
   // Accept the human-readable role labels sent by older frontend deployments
   // (for example, "Seller") and normalize them to the database enum.
   role: z.preprocess(
     (value) => typeof value === 'string' ? value.trim().replace(/[\s-]+/g, '_').toUpperCase() : value,
-    z.enum(['CUSTOMER', 'SELLER', 'ADMIN', 'SUPER_ADMIN']),
+    z.enum(['CUSTOMER', 'SELLER', 'SUPER_ADMIN']),
   ).optional(),
   status: z.enum(['ACTIVE', 'SUSPENDED', 'PENDING_VERIFICATION']).optional(),
   emailVerified: z.boolean().optional(),

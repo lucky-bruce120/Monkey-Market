@@ -99,7 +99,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
   const { toast } = useUIStore();
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const { data: categories } = useCategories();
+  const { data: categories, isLoading: categoriesLoading, isError: categoriesError, error: categoriesQueryError, refetch: refetchCategories } = useCategories();
   const [form, setForm] = useState<ProductFormState>(product ? {
     id: product.id, name: product.name, description: product.description, categoryId: product.category?.id ?? '',
     price: String(product.price), stock: String(product.stock), imageUrl: product.imageUrl ?? product.images?.[0]?.url ?? '',
@@ -148,7 +148,14 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Product name" value={form.name} onChange={field('name')} required minLength={2} className="sm:col-span-2" />
         <Textarea label="Description" value={form.description} onChange={field('description')} rows={4} required minLength={20} className="sm:col-span-2" />
-        <Select label="Category" value={form.categoryId} onChange={field('categoryId')} required>{categories?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</Select>
+        <div>
+          <Select label="Category" value={form.categoryId} onChange={field('categoryId')} required disabled={categoriesLoading || !categories?.length}>
+            <option value="" disabled>{categoriesLoading ? 'Loading categories…' : categoriesError ? 'Could not load categories' : !categories?.length ? 'No active categories available' : 'Choose a category'}</option>
+            {categories?.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+          </Select>
+          {categoriesError && <p className="mt-1 text-xs text-red-500">{errorMessage(categoriesQueryError)} <button type="button" onClick={() => void refetchCategories()} className="font-semibold underline">Retry</button></p>}
+          {!categoriesLoading && !categoriesError && !categories?.length && <p className="mt-1 text-xs text-gray-500">Ask a super admin to add and activate a category before creating products.</p>}
+        </div>
         <Input label={t('price', 'Price')} type="number" min="0.01" step="0.01" value={form.price} onChange={field('price')} required />
         <Input label={t('quantity', 'Quantity available')} type="number" min="0" value={form.stock} onChange={field('stock')} required />
       </div>

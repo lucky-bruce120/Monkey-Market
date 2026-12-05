@@ -13,7 +13,7 @@ function orderNumber() {
 }
 
 const orderWhereForUser = async (userId: string, role: string) => {
-  if (role === 'ADMIN' || role === 'SUPER_ADMIN') return {} as any;
+  if (role === 'SUPER_ADMIN') return {} as any;
   if (role === 'SELLER') {
     const seller = await db.findFirst('Seller', { where: { userId } });
     return { sellerOrders: { some: { sellerId: seller?.id } } };
@@ -149,7 +149,7 @@ export async function getOrder(idOrNumber: string, userId?: string, role?: strin
     },
   });
   if (!order) throw notFound('Order not found.');
-  const privileged = role === 'ADMIN' || role === 'SUPER_ADMIN';
+  const privileged = role === 'SUPER_ADMIN';
   if (userId && !privileged && order.userId !== userId) {
     if (role === 'SELLER') {
       const seller = await db.findFirst('Seller', { where: { userId } });

@@ -80,7 +80,7 @@ export function LoginPage() {
       setSession({ accessToken: data.accessToken, user: data.user });
       void queryClient.invalidateQueries();
       toast(`Welcome back, ${data.user.profile?.firstName ?? 'shopper'}!`);
-      navigate(params.get('redirect') || (data.user.role === 'SELLER' ? '/seller' : ['ADMIN', 'SUPER_ADMIN'].includes(data.user.role) ? '/admin' : '/'));
+      navigate(params.get('redirect') || (data.user.role === 'SELLER' ? '/seller' : data.user.role === 'SUPER_ADMIN' ? '/admin' : '/'));
     } catch (error) {
       toast(errorMessage(error), 'error');
     } finally {
@@ -167,7 +167,7 @@ export function SellerRegisterPage() {
   const setSession = useAuthStore((s) => s.setSession);
   const { toast } = useUIStore();
   const { country, setCountry, setLocale } = usePreferences();
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', storeName: '', storeSlug: '', location: '', country, locale: '' });
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', password: '', businessName: '', storeName: '', location: '', country, locale: '' });
   const [loading, setLoading] = useState(false);
   const field = (key: keyof typeof form) => (event: { target: { value: string } }) => setForm({ ...form, [key]: event.target.value });
 
@@ -209,7 +209,6 @@ export function SellerRegisterPage() {
         </Select>
         <Input label="Business name" value={form.businessName} onChange={field('businessName')} required minLength={2} />
         <Input label="Store name" value={form.storeName} onChange={field('storeName')} required minLength={2} />
-        <Input label="Store URL" value={form.storeSlug} onChange={field('storeSlug')} placeholder="my-awesome-store" pattern="[a-z0-9\-]+" required />
         <div className="grid grid-cols-2 gap-3">
           <Input label="Location" value={form.location} onChange={field('location')} />
           <Select label="Country" value={form.country} onChange={field('country')}>{countries.map((c) => <option key={c}>{c}</option>)}</Select>

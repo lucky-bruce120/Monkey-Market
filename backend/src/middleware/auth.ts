@@ -37,9 +37,9 @@ export function requireRoles(...roles: Role[]) {
   };
 }
 
-/** Admins and super-admins may act on behalf of any account. */
+/** Super administrators may act on behalf of any account. */
 export function isPrivileged(user: AccessPayload | undefined) {
-  return user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+  return user?.role === 'SUPER_ADMIN';
 }
 
 export async function mustOwnOrPrivileged(req: Request, userId: string) {

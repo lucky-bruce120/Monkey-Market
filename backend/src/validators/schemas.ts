@@ -21,7 +21,6 @@ export const sellerRegisterSchema = registerSchema.extend({
   businessName: name,
   taxId: z.string().max(40).optional(),
   storeName: name,
-  storeSlug: z.string().regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers and dashes').min(3).max(60),
   storeDescription: z.string().max(2000).optional(),
   location: z.string().max(80).optional(),
   country: z.string().regex(/^[A-Z]{2}$/).default('RW'),

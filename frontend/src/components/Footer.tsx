@@ -60,6 +60,7 @@ export function Footer() {
           <span className="flex items-center gap-2"><Mail className="h-4 w-4 text-brand-500" /> support@monkeymarket.com</span>
           <span className="flex items-center gap-2"><Phone className="h-4 w-4 text-brand-500" /> +250 798 819 195</span>
           <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-emerald-500" /> All systems operational</span>
+          
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-gray-800 pt-6 text-xs text-gray-500">
           <span>© {new Date().getFullYear()} Monkey Market. All rights reserved.</span>

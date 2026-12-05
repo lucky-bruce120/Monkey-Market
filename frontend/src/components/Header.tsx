@@ -123,7 +123,7 @@ export function Header() {
                       <AccountLink to="/seller" label="Seller dashboard" icon={<LayoutDashboard className="h-4 w-4" />} onClick={() => setAccountOpen(false)} />
                       <AccountLink to="/seller/messages" label={t('messages', 'Messages')} icon={<MessageSquare className="h-4 w-4" />} onClick={() => setAccountOpen(false)} />
                     </>}
-                    {['ADMIN', 'SUPER_ADMIN'].includes(user?.role ?? '') && <AccountLink to="/admin" label="Admin dashboard" icon={<LayoutDashboard className="h-4 w-4" />} onClick={() => setAccountOpen(false)} />}
+                    {user?.role === 'SUPER_ADMIN' && <AccountLink to="/admin" label="Admin dashboard" icon={<LayoutDashboard className="h-4 w-4" />} onClick={() => setAccountOpen(false)} />}
                     <button onClick={doLogout} className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"><LogOut className="h-4 w-4" />{t('logout', 'Sign out')}</button>
                   </>
                 )}

@@ -12,8 +12,8 @@ import { StorefrontPage } from '@/pages/Storefront';
 import { AdminBrands, AdminCategories, AdminCoupons, AdminLayout, AdminLogs, AdminOverview, AdminProducts, AdminPromotions, AdminRefunds, AdminReports, AdminSellers, AdminSettings, AdminUsers } from '@/pages/AdminDashboard';
 import { SellerCustomers, SellerInventory, SellerLayout, SellerOrders, SellerOverview, SellerPayouts, SellerProducts, SellerPromotions, SellerReviews, SellerStoreSettings, SellerTransactions } from '@/pages/SellerDashboard';
 
-const sellerRoles = ['SELLER', 'ADMIN', 'SUPER_ADMIN'];
-const adminRoles = ['ADMIN', 'SUPER_ADMIN'];
+const sellerRoles = ['SELLER', 'SUPER_ADMIN'];
+const adminRoles = ['SUPER_ADMIN'];
 const customerRoles = ['CUSTOMER'];
 
 export default function App() {

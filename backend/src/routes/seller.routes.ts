@@ -8,7 +8,7 @@ import { asyncHandler, ok, paged } from '../utils/http.js';
 import { payoutSchema, productQuerySchema, productSchema, promotionSchema } from '../validators/schemas.js';
 
 export const sellerRoutes = Router();
-sellerRoutes.use(authenticate, requireRoles('SELLER', 'ADMIN', 'SUPER_ADMIN'));
+sellerRoutes.use(authenticate, requireRoles('SELLER', 'SUPER_ADMIN'));
 
 const productUpdateSchema = productSchema.partial();
 const reviewResponseSchema = z.object({ response: z.string().min(2).max(1000) });

@@ -11,7 +11,7 @@ import { productQuerySchema, reviewSchema } from '../validators/schemas.js';
 export const catalogRoutes = Router();
 
 catalogRoutes.get('/products', optionalAuth, validate(productQuerySchema, 'query'), asyncHandler(async (req, res) => {
-  const query = { ...req.query, admin: req.user && ['ADMIN', 'SUPER_ADMIN'].includes(req.user.role) ? true : undefined };
+  const query = { ...req.query, admin: req.user?.role === 'SUPER_ADMIN' ? true : undefined };
   const result = await catalog.listProducts(query);
   return paged(res, result.products, result.meta);
 }));
