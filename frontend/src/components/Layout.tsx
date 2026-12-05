@@ -15,7 +15,7 @@ export function Layout() {
   const token = useAuthStore((s) => s.token);
 
   useEffect(() => { void init(); void loadRates(); }, [init, loadRates]);
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [location.pathname]);
+  useEffect(() => { window.scrollTo({ left: 0, top: 0, behavior: 'instant' }); }, [location.pathname]);
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = 'ltr';
@@ -26,9 +26,9 @@ export function Layout() {
   const showFooter = !token || isSettingsPage;
 
   return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink transition-colors dark:bg-gray-950 dark:text-gray-100">
+    <div className="flex min-h-screen w-full min-w-0 max-w-full flex-col overflow-x-clip bg-paper text-ink transition-colors dark:bg-gray-950 dark:text-gray-100">
       <Header />
-      <main className="flex-1"><Outlet /></main>
+      <main className="w-full min-w-0 flex-1"><Outlet /></main>
       {showFooter && <Footer />}
       <Toasts />
     </div>

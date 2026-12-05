@@ -30,7 +30,7 @@ export function SellerLayout() {
   const { user } = useAuthStore();
   const dashboard = useQuery({ queryKey: ['seller-dashboard'], queryFn: async () => (await api.get<SellerDashboard>('/seller/dashboard')).data });
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full min-w-0 max-w-[1400px] px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-500">Seller account · Seller center</p>
@@ -39,9 +39,9 @@ export function SellerLayout() {
         </div>
         <div className="flex gap-2">{dashboard.data?.seller.store && <Link to={`/store/${dashboard.data.seller.store.slug}`}><Button variant="outline"><Store className="h-4 w-4" />View storefront</Button></Link>}</div>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-        <aside className="lg:sticky lg:top-32 lg:self-start">
-          <nav className="flex gap-1 overflow-x-auto rounded-xl border border-gray-100 bg-white p-2 shadow-card lg:flex-col lg:overflow-visible dark:border-gray-800 dark:bg-gray-900" aria-label="Seller navigation">
+      <div className="grid w-full min-w-0 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="w-full min-w-0 lg:sticky lg:top-32 lg:self-start">
+          <nav className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto rounded-xl border border-gray-100 bg-white p-2 shadow-card lg:flex-col lg:overflow-visible dark:border-gray-800 dark:bg-gray-900" aria-label="Seller navigation">
             {nav.map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition', isActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800')}><Icon className="h-4 w-4" />{label}</NavLink>)}
           </nav>
         </aside>

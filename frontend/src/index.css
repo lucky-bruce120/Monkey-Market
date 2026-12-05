@@ -6,8 +6,9 @@
 
 @layer base {
   html { scroll-behavior: smooth; }
-  html, body, #root { width: 100%; min-width: 0; }
-  body { @apply bg-paper text-ink antialiased; overflow-x: clip; }
+  html, body, #root { width: 100%; min-width: 0; max-width: 100%; }
+  html, body { overflow-x: hidden; }
+  body { @apply bg-paper text-ink antialiased; }
   ::selection { @apply bg-brand-200 text-brand-900; }
   :focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
 }
@@ -27,5 +28,5 @@
 @media (max-width: 640px) {
   .overflow-x-auto table { min-width: 680px; }
   input, select, textarea, button { max-width: 100%; }
-  #root, main { min-width: 0; max-width: 100%; }
+  #root, main { width: 100%; min-width: 0; max-width: 100%; }
 }
