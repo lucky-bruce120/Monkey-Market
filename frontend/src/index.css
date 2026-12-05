@@ -34,10 +34,22 @@
     -webkit-overflow-scrolling: touch;
   }
   .overflow-x-auto table,
-  .overflow-x-scroll table { min-width: 680px; }
+  .overflow-x-scroll table {
+    width: 100%;
+    min-width: 100%;
+    table-layout: fixed;
+  }
   form, form > *, form label, input, select, textarea, button { min-width: 0; max-width: 100%; }
   input, select, textarea { box-sizing: border-box; }
-  table th, table td { white-space: nowrap; }
-  table th:first-child, table td:first-child { white-space: normal; }
+  table th, table td {
+    min-width: 0;
+    padding: 0.5rem 0.25rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  table th { font-size: 0.625rem; line-height: 1rem; }
+  table td { font-size: 0.75rem; line-height: 1rem; }
+  table td > label, table td > div { min-width: 0; max-width: 100%; }
+  table td button { white-space: normal; }
   #root, main { width: 100%; min-width: 0; max-width: 100%; }
 }

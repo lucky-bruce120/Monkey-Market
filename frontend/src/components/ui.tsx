@@ -88,6 +88,22 @@ export function Card({ children, className }: { children: ReactNode; className?:
   return <div className={cx('rounded-2xl border border-gray-100 bg-white shadow-card dark:border-gray-800 dark:bg-gray-900', className)}>{children}</div>;
 }
 
+export type ResponsiveRecord = {
+  id: string;
+  title: ReactNode;
+  subtitle?: ReactNode;
+  fields: { label: string; value: ReactNode }[];
+  actions?: ReactNode;
+};
+
+export function ResponsiveRecordCards({ records }: { records: ResponsiveRecord[] }) {
+  return <div className="space-y-3 md:hidden">{records.map((record) => <Card key={record.id} className="min-w-0 p-4">
+    <div className="min-w-0 border-b border-gray-100 pb-3 dark:border-gray-800"><p className="break-words font-semibold">{record.title}</p>{record.subtitle && <div className="mt-1 break-words text-xs text-gray-500">{record.subtitle}</div>}</div>
+    <dl className="mt-3 grid min-w-0 grid-cols-2 gap-x-3 gap-y-3">{record.fields.map((field) => <div key={field.label} className="min-w-0"><dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{field.label}</dt><dd className="mt-1 break-words text-sm">{field.value}</dd></div>)}</dl>
+    {record.actions && <div className="mt-3 flex flex-wrap gap-2 border-t border-gray-100 pt-3 dark:border-gray-800">{record.actions}</div>}
+  </Card>)}</div>;
+}
+
 export function Rating({ value = 0, count, size = 'sm' }: { value?: number; count?: number; size?: 'sm' | 'md' }) {
   const star = size === 'sm' ? 'h-3.5 w-3.5' : 'h-5 w-5';
   return (
@@ -202,13 +218,13 @@ export function Toasts() {
 export function StatCard({ label, value, hint, icon, tone = 'brand' }: { label: string; value: string | number; hint?: string; icon?: ReactNode; tone?: 'brand' | 'green' | 'blue' | 'purple' }) {
   const tones = { brand: 'bg-orange-100 text-brand-600 dark:bg-brand-900/40', green: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40', blue: 'bg-blue-100 text-blue-600 dark:bg-blue-900/40', purple: 'bg-purple-100 text-purple-600 dark:bg-purple-900/40' };
   return (
-    <Card className="p-5">
+    <Card className="min-w-0 p-3 sm:p-5">
       <div className="flex items-start justify-between">
-        <span className="text-sm font-medium text-gray-500">{label}</span>
-        {icon && <span className={cx('rounded-lg p-2', tones[tone])}>{icon}</span>}
+        <span className="min-w-0 text-xs font-medium leading-4 text-gray-500 sm:text-sm">{label}</span>
+        {icon && <span className={cx('shrink-0 rounded-lg p-1.5 sm:p-2', tones[tone])}>{icon}</span>}
       </div>
-      <div className="mt-2 text-2xl font-bold text-ink dark:text-white">{value}</div>
-      {hint && <div className="mt-1 text-xs text-gray-400">{hint}</div>}
+      <div className="mt-2 break-words text-xl font-bold leading-tight text-ink dark:text-white sm:text-2xl">{value}</div>
+      {hint && <div className="mt-1 line-clamp-2 text-[11px] leading-4 text-gray-400 sm:text-xs">{hint}</div>}
     </Card>
   );
 }
