@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Bell, Check, CheckCheck, Heart, MapPin, MessageSquare, Package, Phone, Plus, Send, ShieldCheck, Trash2, Truck, Video, X } from 'lucide-react';
+import { ArrowLeft, Ban, Bell, Check, CheckCheck, Heart, MapPin, MessageSquare, Package, Phone, Plus, Search, Send, ShieldCheck, Trash2, Truck, Video, X } from 'lucide-react';
 import { api, errorMessage } from '@/services/api';
 import { useAuthStore } from '@/store/auth';
 import { usePreferences } from '@/store/preferences';
@@ -380,13 +380,13 @@ export function MessagesPage() {
   const { user } = useAuthStore();
   const { toast } = useUIStore();
   const { t } = useI18n();
-  const { formatMoney } = useMoney();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [draft, setDraft] = useState('');
   const [selectedMessages, setSelectedMessages] = useState<string[]>([]);
   const [blocked, setBlocked] = useState(false);
-  const [, setChatClosed] = useState(false);
+  const [threadSearch, setThreadSearch] = useState('');
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const to = params.get('to') ?? '';
   const productId = params.get('product') ?? '';
@@ -407,12 +407,6 @@ export function MessagesPage() {
   });
 
   useEffect(() => {
-    if (to || !threads.data?.length) return;
-    const first = threads.data[0];
-    setParams({ to: first.otherUserId, ...(first.product ? { product: first.product.id } : {}) }, { replace: true });
-  }, [to, threads.data, setParams]);
-
-  useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [conversation.data?.messages.length, to]);
 
@@ -430,6 +424,11 @@ export function MessagesPage() {
     setParams({ to: thread.otherUserId, ...(thread.product ? { product: thread.product.id } : {}) });
   };
 
+  const visibleThreads = (threads.data ?? []).filter((thread) =>
+    (!unreadOnly || thread.unreadCount > 0)
+    && `${thread.otherName} ${thread.storeName ?? ''} ${thread.lastMessage}`.toLowerCase().includes(threadSearch.trim().toLowerCase()),
+  );
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!to || !draft.trim()) return;
@@ -437,95 +436,45 @@ export function MessagesPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageTitle
-        title={t('messages', 'Messages')}
-        subtitle={user?.role === 'SELLER' ? 'Reply to customer questions about your products.' : 'Ask sellers about a product before you buy.'}
-      />
-      <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-        <Card className="p-3">
-          <div className="flex items-center justify-between px-2 pb-2">
-            <h2 className="font-semibold">{t('messages', 'Conversations')}</h2>
-            {threads.isFetching && <Spinner />}
+    <div className="mx-auto w-full max-w-[1500px] px-2 py-3 sm:px-5 sm:py-5">
+      <div className="grid h-[min(78vh,820px)] min-h-[500px] overflow-hidden rounded-2xl border border-[#26343b] bg-[#111b21] text-white shadow-xl md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[350px_minmax(0,1fr)]">
+        <aside className={cx('min-h-0 flex-col border-r border-[#26343b] bg-[#111b21] md:flex', to ? 'hidden' : 'flex')}>
+          <div className="flex items-center justify-between px-4 py-4"><h1 className="text-xl font-bold">{t('messages', 'Messages')}</h1><span className="text-xs text-[#aebac1]">{threads.data?.length ?? 0} chats</span></div>
+          <div className="px-3 pb-3">
+            <label className="flex items-center gap-3 rounded-xl bg-[#202c33] px-3 py-2.5 text-[#aebac1]"><Search className="h-4 w-4 shrink-0" /><input value={threadSearch} onChange={(event) => setThreadSearch(event.target.value)} placeholder="Search conversations" className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-[#8696a0]" /></label>
+            <div className="mt-3 flex gap-2"><button onClick={() => setUnreadOnly(false)} className={cx('rounded-full px-3 py-1.5 text-xs font-medium', !unreadOnly ? 'bg-[#005c4b] text-white' : 'bg-[#202c33] text-[#c7d1d5]')}>All</button><button onClick={() => setUnreadOnly(true)} className={cx('rounded-full px-3 py-1.5 text-xs font-medium', unreadOnly ? 'bg-[#005c4b] text-white' : 'bg-[#202c33] text-[#c7d1d5]')}>Unread</button>{threads.isFetching && <span className="ml-auto self-center"><Spinner /></span>}</div>
           </div>
-          {threads.isLoading ? (
-            <div className="space-y-2"><Skeleton className="h-20" /><Skeleton className="h-20" /></div>
-          ) : !threads.data?.length ? (
-            <EmptyState title="No conversations yet" description={user?.role === 'SELLER' ? 'Customer questions will appear here.' : 'Open a product and message its seller to start a chat.'} icon={<MessageSquare className="h-9 w-9" />} />
-          ) : (
-            <div className="space-y-1">
-              {threads.data.map((thread) => {
-                const active = thread.otherUserId === to && thread.product?.id === productId;
-                return (
-                  <button
-                    key={thread.id}
-                    onClick={() => selectThread(thread)}
-                    className={cx('flex w-full gap-3 rounded-xl p-3 text-left transition', active ? 'bg-brand-50 dark:bg-brand-900/25' : 'hover:bg-gray-50 dark:hover:bg-gray-800/60')}
-                  >
-                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-800">
-                      {thread.product?.imageUrl ? <img src={thread.product.imageUrl} alt="" className="h-full w-full object-cover" /> : <MessageSquare className="m-3 h-5 w-5 text-brand-500" />}
-                      {thread.unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white">{thread.unreadCount}</span>}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-semibold">{thread.otherName}</p>
-                        <span className="shrink-0 text-[10px] text-gray-400">{date(thread.lastMessageAt)}</span>
-                      </div>
-                      <p className="truncate text-xs text-gray-500">{thread.storeName ?? t(thread.otherRole === 'SELLER' ? 'seller' : 'customer', thread.otherRole)}</p>
-                      <p className="truncate text-xs text-gray-400">{thread.lastFromMe ? 'You: ' : ''}{thread.lastMessage}</p>
-                    </div>
-                  </button>
-                );
-              })}
+          <div className="min-h-0 flex-1 overflow-y-auto border-t border-[#26343b]">
+            {threads.isLoading ? <div className="space-y-3 p-4"><Skeleton className="h-16" /><Skeleton className="h-16" /></div> : !threads.data?.length ? <div className="p-5 text-center"><p className="font-medium">No conversations yet</p><p className="mt-2 text-sm text-[#aebac1]">{user?.role === 'SELLER' ? 'Customer questions will appear here.' : 'Open a product and message its seller to start a chat.'}</p></div> : !visibleThreads.length ? <p className="p-5 text-sm text-[#aebac1]">No matching conversations.</p> : visibleThreads.map((thread) => {
+              const active = thread.otherUserId === to && thread.product?.id === productId;
+              return <button key={thread.id} onClick={() => selectThread(thread)} className={cx('flex w-full items-center gap-3 border-b border-[#202c33] px-4 py-3 text-left transition hover:bg-[#202c33]', active && 'bg-[#202c33]')}>
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#32434b] text-sm font-semibold text-[#d9e2e5]">{thread.product?.imageUrl ? <img src={thread.product.imageUrl} alt="" className="h-full w-full object-cover" /> : thread.otherName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div>
+                <div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><p className="truncate text-sm font-medium">{thread.otherName}</p><span className="shrink-0 text-[11px] text-[#8696a0]">{date(thread.lastMessageAt)}</span></div><p className="truncate text-xs text-[#8696a0]">{thread.product?.name ?? thread.storeName ?? t(thread.otherRole === 'SELLER' ? 'seller' : 'customer', thread.otherRole)}</p><div className="mt-1 flex items-center justify-between gap-2"><p className="truncate text-xs text-[#aebac1]">{thread.lastFromMe ? 'You: ' : ''}{thread.lastMessage}</p>{thread.unreadCount > 0 && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#00a884] px-1 text-[10px] font-bold text-[#111b21]">{thread.unreadCount}</span>}</div></div>
+              </button>;
+            })}
+          </div>
+        </aside>
+        <section className={cx('min-h-0 flex-col bg-[#0b141a]', to ? 'flex' : 'hidden md:flex')}>
+          {!to ? <div className="flex flex-1 items-center justify-center px-6 text-center"><div><MessageSquare className="mx-auto h-12 w-12 text-[#8696a0]" /><h2 className="mt-4 text-lg font-semibold">Select a conversation</h2><p className="mt-2 text-sm text-[#8696a0]">Your chats with customers and sellers appear here.</p></div></div> : conversation.isLoading ? <div className="flex flex-1 items-center justify-center"><Spinner /></div> : conversation.isError || !conversation.data ? <div className="flex flex-1 items-center justify-center"><ErrorState message={errorMessage(conversation.error)} retry={() => void conversation.refetch()} /></div> : <>
+            <header className="flex min-w-0 items-center gap-2 border-b border-[#26343b] bg-[#202c33] px-3 py-3 sm:gap-3 sm:px-5">
+              <button type="button" aria-label="Back to conversations" onClick={() => setParams({}, { replace: true })} className="rounded-full p-2 text-[#aebac1] hover:bg-[#2a3942] md:hidden"><ArrowLeft className="h-5 w-5" /></button>
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#43545d] text-sm font-semibold text-white">{conversation.data.product?.imageUrl ? <img src={conversation.data.product.imageUrl} alt="" className="h-full w-full object-cover" /> : conversation.data.other.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()}</div>
+              <div className="min-w-0 flex-1"><p className="truncate font-semibold">{conversation.data.other.name}</p><p className="truncate text-xs text-[#aebac1]">{conversation.data.other.storeName ?? (conversation.data.other.role === 'SELLER' ? 'Seller' : 'Customer')}{conversation.data.product ? ` · ${conversation.data.product.name}` : ''}</p></div>
+              {conversation.data.product && <Link to={`/product/${conversation.data.product.slug}`} className="hidden shrink-0 text-xs font-medium text-[#53bdeb] hover:underline sm:block">View product</Link>}
+              <button type="button" aria-label="Start voice call" onClick={() => toast('Voice call started', 'info')} className="rounded-full p-2 text-[#aebac1] hover:bg-[#2a3942]"><Phone className="h-4 w-4" /></button>
+              <button type="button" aria-label="Start video call" onClick={() => toast('Video call started', 'info')} className="hidden rounded-full p-2 text-[#aebac1] hover:bg-[#2a3942] sm:block"><Video className="h-4 w-4" /></button>
+              <button type="button" aria-label={blocked ? 'Unblock conversation' : 'Block conversation'} onClick={() => { setBlocked((value) => !value); toast(blocked ? 'Conversation unblocked' : 'Conversation blocked', 'info'); }} className={cx('hidden rounded-full p-2 sm:block', blocked ? 'text-[#00a884]' : 'text-[#aebac1] hover:bg-[#2a3942]')}><Ban className="h-4 w-4" /></button>
+              <button type="button" aria-label="Close conversation" onClick={() => setParams({}, { replace: true })} className="rounded-full p-2 text-[#aebac1] hover:bg-[#2a3942]"><X className="h-4 w-4" /></button>
+            </header>
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3 sm:p-6" style={{ backgroundImage: 'radial-gradient(circle at 20% 30%, rgba(134,150,160,.07) 1px, transparent 1.5px), radial-gradient(circle at 70% 65%, rgba(134,150,160,.06) 1px, transparent 1.5px)', backgroundSize: '34px 34px, 46px 46px' }}>
+              {!conversation.data.messages.length && <p className="mx-auto my-8 w-fit rounded-lg bg-[#182229] px-4 py-2 text-center text-xs text-[#c7d1d5]">No messages yet. Say hello!</p>}
+              {conversation.data.messages.map((message) => <div key={message.id} className={cx('flex', message.fromMe ? 'justify-end' : 'justify-start')}><div onClick={() => setSelectedMessages((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} className={cx('max-w-[88%] cursor-pointer rounded-xl px-3 py-2 text-sm shadow-sm sm:max-w-[75%]', selectedMessages.includes(message.id) && 'ring-2 ring-[#53bdeb]', message.fromMe ? 'rounded-tr-sm bg-[#005c4b] text-white' : 'rounded-tl-sm bg-[#202c33] text-[#e9edef]')}><p className="whitespace-pre-wrap break-words">{message.body}</p><p className={cx('mt-1 flex items-center justify-end gap-1 text-[10px]', message.fromMe ? 'text-[#b5d8cf]' : 'text-[#8696a0]')}>{dateTime(message.createdAt)}{message.fromMe && (message.isRead ? <CheckCheck className="h-3 w-3 text-[#53bdeb]" /> : <Check className="h-3 w-3" />)}</p></div></div>)}
+              <div ref={endRef} />
             </div>
-          )}
-        </Card>
-
-        <Card className="flex min-h-[540px] flex-col overflow-hidden">
-          {!to ? (
-            <div className="flex flex-1 items-center justify-center"><EmptyState title="Select a conversation" description="Choose a conversation to read and reply." icon={<MessageSquare className="h-9 w-9" />} /></div>
-          ) : conversation.isLoading ? (
-            <div className="flex flex-1 items-center justify-center"><Spinner /></div>
-          ) : conversation.isError || !conversation.data ? (
-            <div className="flex flex-1 items-center justify-center"><ErrorState message={errorMessage(conversation.error)} retry={() => void conversation.refetch()} /></div>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center gap-3 border-b border-gray-100 p-4 dark:border-gray-800">
-                {conversation.data.product?.imageUrl && <img src={conversation.data.product.imageUrl} alt="" className="h-12 w-12 rounded-xl object-cover" />}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{conversation.data.product?.name ?? 'Marketplace chat'}</p>
-                  <p className="truncate text-xs text-gray-400">
-                    {conversation.data.other.name}{conversation.data.other.storeName ? ` Â· ${conversation.data.other.storeName}` : ''}
-                    {conversation.data.product ? ` Â· ${formatMoney(conversation.data.product.price)}` : ''}
-                  </p>
-                </div>
-                {conversation.data.product && <Link to={`/product/${conversation.data.product.slug}`} className="shrink-0 text-sm font-semibold text-brand-600 hover:underline">View product</Link>}
-                <button type="button" aria-label="Start voice call" onClick={() => toast('Voice call started', 'info')} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"><Phone className="h-4 w-4" /></button>
-                <button type="button" aria-label="Start video call" onClick={() => toast('Video call started', 'info')} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"><Video className="h-4 w-4" /></button>
-                <button type="button" aria-label={blocked ? 'Unblock conversation' : 'Block conversation'} onClick={() => { setBlocked((value) => !value); toast(blocked ? 'Conversation unblocked' : 'Conversation blocked', 'info'); }} className={cx('rounded-lg p-2', blocked ? 'text-emerald-600' : 'text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30')}><Ban className="h-4 w-4" /></button>
-                <button type="button" aria-label="Close conversation" onClick={() => { setChatClosed(true); setParams({}, { replace: true }); }} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"><X className="h-4 w-4" /></button>
-              </div>
-
-              <div className="flex-1 space-y-3 overflow-y-auto bg-gray-50/70 p-4 dark:bg-gray-900/40">
-                {!conversation.data.messages.length && <p className="py-10 text-center text-sm text-gray-500">No messages yet. Say hello!</p>}
-                {conversation.data.messages.map((message) => (
-                  <div key={message.id} onClick={() => setSelectedMessages((ids) => ids.includes(message.id) ? ids.filter((id) => id !== message.id) : [...ids, message.id])} className={cx('max-w-[85%] cursor-pointer rounded-2xl px-4 py-2.5 text-sm shadow-sm', selectedMessages.includes(message.id) && 'ring-2 ring-brand-500', message.fromMe ? 'ml-auto bg-brand-600 text-white' : 'bg-white text-ink dark:bg-gray-800 dark:text-gray-100')}>
-                    <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                    <p className={cx('mt-1 flex items-center justify-end gap-1 text-[10px]', message.fromMe ? 'text-brand-100' : 'text-gray-400')}>{dateTime(message.createdAt)}{message.fromMe && (message.isRead ? <CheckCheck className="h-3 w-3" /> : <Check className="h-3 w-3" />)}<span>{message.fromMe ? (message.isRead ? 'Seen' : 'Sent') : ''}</span></p>
-                  </div>
-                ))}
-                <div ref={endRef} />
-              </div>
-
-              <form onSubmit={submit} className="flex items-end gap-2 border-t border-gray-100 p-4 dark:border-gray-800">
-                <Textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} minLength={2} required placeholder="Write a messageâ€¦" className="flex-1" />
-                <Button type="submit" loading={send.isPending} disabled={!draft.trim()}><Send className="h-4 w-4" /> {t('send', 'Send')}</Button>
-              </form>
-            </>
-          )}
-        </Card>
+            <form onSubmit={submit} className="flex items-end gap-2 border-t border-[#26343b] bg-[#202c33] p-3 sm:gap-3 sm:px-5 sm:py-4"><div className="min-w-0 flex-1"><Textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={1} minLength={2} required placeholder="Type a message" className="max-h-28 min-h-11 resize-y rounded-3xl border-0 bg-[#2a3942] px-4 py-3 text-white placeholder:text-[#8696a0] focus:ring-0" /></div><Button type="submit" loading={send.isPending} disabled={!draft.trim()} aria-label={t('send', 'Send')} className="h-11 w-11 shrink-0 rounded-full bg-[#00a884] p-0 text-[#10231d] hover:bg-[#06cf9b]"><Send className="h-4 w-4" /></Button></form>
+          </>}
+        </section>
       </div>
-      <p className="mt-4 text-center text-xs text-gray-400">For general help, use the <Link to="/contact" className="text-brand-600 hover:underline">contact form</Link>.</p>
     </div>
   );
 }
