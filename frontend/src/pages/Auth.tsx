@@ -209,7 +209,7 @@ export function SellerRegisterPage() {
         </Select>
         <Input label="Business name" value={form.businessName} onChange={field('businessName')} required minLength={2} />
         <Input label="Store name" value={form.storeName} onChange={field('storeName')} required minLength={2} />
-        <Input label="Store URL" value={form.storeSlug} onChange={field('storeSlug')} placeholder="my-awesome-store" pattern="[a-z0-9-]+" required />
+        <Input label="Store URL" value={form.storeSlug} onChange={field('storeSlug')} placeholder="my-awesome-store" pattern="[a-z0-9\-]+" required />
         <div className="grid grid-cols-2 gap-3">
           <Input label="Location" value={form.location} onChange={field('location')} />
           <Select label="Country" value={form.country} onChange={field('country')}>{countries.map((c) => <option key={c}>{c}</option>)}</Select>

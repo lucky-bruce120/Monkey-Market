@@ -10,7 +10,16 @@ import { categorySchema, couponAdminSchema, promotionSchema, sellerVerifySchema 
 export const adminRoutes = Router();
 adminRoutes.use(authenticate, requireRoles('ADMIN', 'SUPER_ADMIN'));
 
-const userUpdateSchema = z.object({ role: z.enum(['CUSTOMER', 'SELLER', 'ADMIN', 'SUPER_ADMIN']).optional(), status: z.enum(['ACTIVE', 'SUSPENDED', 'PENDING_VERIFICATION']).optional(), emailVerified: z.boolean().optional() });
+const userUpdateSchema = z.object({
+  // Accept the human-readable role labels sent by older frontend deployments
+  // (for example, "Seller") and normalize them to the database enum.
+  role: z.preprocess(
+    (value) => typeof value === 'string' ? value.trim().replace(/[\s-]+/g, '_').toUpperCase() : value,
+    z.enum(['CUSTOMER', 'SELLER', 'ADMIN', 'SUPER_ADMIN']),
+  ).optional(),
+  status: z.enum(['ACTIVE', 'SUSPENDED', 'PENDING_VERIFICATION']).optional(),
+  emailVerified: z.boolean().optional(),
+});
 const productStatusSchema = z.object({ status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE', 'REJECTED']) });
 const brandSchema = z.object({ name: z.string().min(2).max(80), slug: z.string().regex(/^[a-z0-9-]+$/), logoUrl: z.url().optional().or(z.literal('')) });
 const moderationSchema = z.object({ status: z.enum(['APPROVED', 'REJECTED']) });

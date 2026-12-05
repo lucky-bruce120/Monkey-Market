@@ -56,9 +56,9 @@ export function Footer() {
           ))}
         </div>
         <div className="mt-10 grid gap-4 border-t border-gray-800 pt-6 text-sm text-gray-400 sm:grid-cols-2 lg:grid-cols-4">
-          <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-brand-500" /> 1 Market Street, New York, USA</span>
-          <span className="flex items-center gap-2"><Mail className="h-4 w-4 text-brand-500" /> support@monkeymarket.test</span>
-          <span className="flex items-center gap-2"><Phone className="h-4 w-4 text-brand-500" /> +1 202 555 0133</span>
+          <span className="flex items-center gap-2"><MapPin className="h-4 w-4 text-brand-500" /> Rwanda</span>
+          <span className="flex items-center gap-2"><Mail className="h-4 w-4 text-brand-500" /> support@monkeymarket.com</span>
+          {/* <span className="flex items-center gap-2"><Phone className="h-4 w-4 text-brand-500" /> +250 798 819 195</span> */}
           <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-emerald-500" /> All systems operational</span>
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-gray-800 pt-6 text-xs text-gray-500">
