@@ -27,11 +27,11 @@ const nav = [
 
 export function AdminLayout() {
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full min-w-0 max-w-[1400px] px-4 py-8 sm:px-6">
       <div className="mb-6"><p className="text-xs font-semibold uppercase tracking-widest text-brand-500">Administration</p><h1 className="text-2xl font-bold text-ink dark:text-white sm:text-3xl">Marketplace control center</h1><p className="mt-1 text-sm text-gray-500">Moderation, finance, configuration and security audit trail.</p></div>
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-        <aside className="lg:sticky lg:top-32 lg:self-start">
-          <nav className="flex gap-1 overflow-x-auto rounded-xl border border-gray-100 bg-white p-2 shadow-card lg:flex-col lg:overflow-visible dark:border-gray-800 dark:bg-gray-900" aria-label="Admin navigation">
+      <div className="grid w-full min-w-0 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="w-full min-w-0 lg:sticky lg:top-32 lg:self-start">
+          <nav className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto rounded-xl border border-gray-100 bg-white p-2 shadow-card lg:flex-col lg:overflow-visible dark:border-gray-800 dark:bg-gray-900" aria-label="Admin navigation">
             {nav.map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition', isActive ? 'bg-ink text-white dark:bg-white dark:text-ink' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800')}><Icon className="h-4 w-4" />{label}</NavLink>)}
           </nav>
         </aside>
@@ -95,7 +95,7 @@ export function AdminUsers() {
   });
   return (
     <div className="space-y-6">
-      <SectionHeading title="Users" subtitle="Manage roles, status and email verification." action={<div className="flex gap-2"><Input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search email or name" className="w-56" /><Select value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}><option value="">All roles</option>{['CUSTOMER', 'SELLER', 'ADMIN', 'SUPER_ADMIN'].map((r) => <option key={r} value={r}>{titleCase(r)}</option>)}</Select></div>} />
+      <SectionHeading title="Users" subtitle="Manage roles, status and email verification." action={<div className="flex w-full min-w-0 flex-wrap gap-2 sm:w-auto"><Input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search email or name" className="w-full sm:w-56" /><Select value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} className="w-full sm:w-auto"><option value="">All roles</option>{['CUSTOMER', 'SELLER', 'ADMIN', 'SUPER_ADMIN'].map((r) => <option key={r} value={r}>{titleCase(r)}</option>)}</Select></div>} />
       <Card className="overflow-x-auto">{users.isLoading ? <Spinner /> : !users.data?.items.length ? <EmptyState title="No users found" icon={<Users className="h-10 w-10" />} /> : <table className="w-full text-left text-sm"><thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/60"><tr><th className="p-4">User</th><th>Role</th><th>Status</th><th>Verified</th><th>Joined</th><th className="text-right">Actions</th></tr></thead><tbody className="divide-y divide-gray-100 dark:divide-gray-800">{users.data.items.map((user) => <tr key={user.id}><td className="p-4"><p className="font-medium">{user.profile ? `${user.profile.firstName} ${user.profile.lastName}` : '—'}</p><p className="text-xs text-gray-400">{user.email}</p></td><td><Select value={user.role} onChange={(e) => update.mutate({ id: user.id, body: { role: e.target.value.toUpperCase().replace(/[\s-]+/g, '_') } })} className="w-36"><option value="CUSTOMER">Customer</option><option value="SELLER">Seller</option><option value="ADMIN">Admin</option><option value="SUPER_ADMIN">Super Admin</option></Select></td><td><Badge tone={user.status === 'ACTIVE' ? 'green' : 'yellow'}>{titleCase(user.status)}</Badge></td><td>{user.emailVerified ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : '—'}</td><td>{date(user.createdAt)}</td><td className="text-right"><div className="flex justify-end gap-2">{superAdmin && !user.emailVerified && <Button size="sm" variant="outline" loading={generateCode.isPending} onClick={() => generateCode.mutate(user.id)}>Generate code</Button>}<Button size="sm" variant="ghost" onClick={() => update.mutate({ id: user.id, body: { status: user.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE' } })}>{user.status === 'ACTIVE' ? <><Ban className="h-4 w-4" />Suspend</> : <><CheckCircle2 className="h-4 w-4" />Activate</>}</Button></div></td></tr>)}</tbody></table>}</Card>
       <PaginationControl meta={users.data?.meta} onPage={setPage} />
     </div>

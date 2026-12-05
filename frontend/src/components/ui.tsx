@@ -147,12 +147,12 @@ export function ErrorState({ message, retry }: { message: string; retry?: () => 
 
 export function SectionHeading({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
+    <div className="mb-5 flex min-w-0 flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
         <h2 className="text-xl font-bold tracking-tight text-ink dark:text-white sm:text-2xl">{title}</h2>
         {subtitle && <p className="mt-1 text-sm text-gray-500">{subtitle}</p>}
       </div>
-      {action}
+      {action && <div className="w-full min-w-0 sm:w-auto">{action}</div>}
     </div>
   );
 }

@@ -26,7 +26,18 @@
 .dark *::-webkit-scrollbar-thumb { background: #4b5563; }
 
 @media (max-width: 640px) {
-  .overflow-x-auto table { min-width: 680px; }
-  input, select, textarea, button { max-width: 100%; }
+  .overflow-x-auto,
+  .overflow-x-scroll {
+    max-width: 100%;
+    min-width: 0;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .overflow-x-auto table,
+  .overflow-x-scroll table { min-width: 680px; }
+  form, form > *, form label, input, select, textarea, button { min-width: 0; max-width: 100%; }
+  input, select, textarea { box-sizing: border-box; }
+  table th, table td { white-space: nowrap; }
+  table th:first-child, table td:first-child { white-space: normal; }
   #root, main { width: 100%; min-width: 0; max-width: 100%; }
 }
