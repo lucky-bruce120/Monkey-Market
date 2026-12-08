@@ -44,14 +44,14 @@ export function Header() {
       <div className="bg-ink px-4 py-1.5 text-center text-[11px] font-medium text-gray-200">
         <span className="text-brand-400">Free shipping</span> on orders over $100 · <Link to="/flash-deals" className="underline decoration-brand-400 underline-offset-2">Flash deals updated daily</Link> · <span className="hidden sm:inline">Shop Smart. Trade Global.</span>
       </div>
-      <div className="mx-auto flex h-[64px] w-full min-w-0 max-w-[1400px] items-center gap-2 px-3 sm:h-[72px] sm:gap-4 sm:px-6">
-        <button onClick={() => setMobileMenu(!mobileMenu)} className="rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden dark:text-gray-300" aria-label="Toggle menu">
+      <div className="mx-auto flex h-[64px] w-full min-w-0 max-w-[1400px] items-center gap-1 px-2 sm:h-[72px] sm:gap-4 sm:px-6">
+        <button onClick={() => setMobileMenu(!mobileMenu)} className="shrink-0 rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden dark:text-gray-300" aria-label="Toggle menu" aria-expanded={mobileMenu} aria-controls="primary-navigation">
           {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
-        <Logo compact className="sm:hidden" />
-        <Logo className="hidden sm:inline-flex" />
+        <Logo compact className="min-w-0 shrink-0 sm:hidden" />
+        <Logo className="hidden shrink-0 sm:inline-flex" />
         <div className="hidden max-w-2xl flex-1 md:block"><SearchBar /></div>
-        <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-2">
+        <div className="ml-auto flex min-w-0 shrink-0 items-center gap-0 sm:gap-2">
           <div className="relative">
             <button onClick={() => setLocaleOpen(!localeOpen)} aria-label={t('language', 'Language and region')} className="flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
               <Globe className="h-5 w-5" />
@@ -133,10 +133,10 @@ export function Header() {
         </div>
       </div>
       <div className="border-t border-gray-100 dark:border-gray-800">
-        <nav className={cx('mx-auto flex max-w-[1400px] items-center gap-1 overflow-x-auto px-4 py-2 text-sm sm:px-6', mobileMenu ? 'flex' : 'hidden lg:flex')} aria-label="Categories">
-          <NavLink to="/shop" className="shrink-0 rounded-lg bg-brand-50 px-3 py-1.5 font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{t('shop', 'All products')}</NavLink>
+        <nav id="primary-navigation" className={cx('mx-auto flex w-full min-w-0 max-w-[1400px] flex-wrap items-center gap-1 px-2 py-2 text-sm sm:px-6', mobileMenu ? 'flex' : 'hidden lg:flex')} aria-label="Categories">
+          <NavLink to="/shop" className="rounded-lg bg-brand-50 px-3 py-1.5 font-semibold text-brand-700 dark:bg-brand-900/30 dark:text-brand-300">{t('shop', 'All products')}</NavLink>
           {navCategories.map((category) => (
-            <NavLink key={String('id' in category ? category.id : category.slug)} to={`/category/${category.slug}`} className="shrink-0 rounded-lg px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-50 hover:text-brand-600 dark:text-gray-300 dark:hover:bg-gray-800">
+            <NavLink key={String('id' in category ? category.id : category.slug)} to={`/category/${category.slug}`} className="rounded-lg px-3 py-1.5 font-medium text-gray-600 hover:bg-gray-50 hover:text-brand-600 dark:text-gray-300 dark:hover:bg-gray-800">
               {category.name}
             </NavLink>
           ))}

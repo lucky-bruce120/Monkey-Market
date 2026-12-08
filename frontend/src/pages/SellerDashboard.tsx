@@ -41,8 +41,8 @@ export function SellerLayout() {
       </div>
       <div className="grid w-full min-w-0 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="w-full min-w-0 lg:sticky lg:top-32 lg:self-start">
-          <nav className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto rounded-xl border border-gray-100 bg-white p-2 shadow-card lg:flex-col lg:overflow-visible dark:border-gray-800 dark:bg-gray-900" aria-label="Seller navigation">
-            {nav.map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition', isActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800')}><Icon className="h-4 w-4" />{label}</NavLink>)}
+          <nav className="grid w-full min-w-0 max-w-full grid-cols-2 gap-1 rounded-xl border border-gray-100 bg-white p-2 shadow-card sm:grid-cols-3 lg:flex lg:flex-col dark:border-gray-800 dark:bg-gray-900" aria-label="Seller navigation">
+            {nav.map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} className={({ isActive }) => cx('flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 text-xs font-medium transition sm:px-3 sm:text-sm', isActive ? 'bg-brand-50 text-brand-700 dark:bg-brand-900/30 dark:text-brand-300' : 'text-gray-600 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800')}><Icon className="h-4 w-4 shrink-0" /><span className="min-w-0 break-words">{label}</span></NavLink>)}
           </nav>
         </aside>
         <div className="min-w-0"><Outlet /></div>

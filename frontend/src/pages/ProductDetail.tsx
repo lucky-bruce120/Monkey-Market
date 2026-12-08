@@ -155,7 +155,7 @@ export default function ProductDetail() {
                   </div>
                 </div>
               ) : null}
-              <div className="flex items-center gap-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-3 sm:gap-4">
                 <span className="text-sm font-medium">{t('quantity', 'Quantity')}</span>
                 <div className="flex items-center rounded-lg border border-gray-200 dark:border-gray-700">
                   <button onClick={() => setQuantity(Math.max(1, quantity - 1))} className="p-2.5" aria-label="Decrease quantity"><Minus className="h-4 w-4" /></button>
@@ -187,7 +187,7 @@ export default function ProductDetail() {
                 <p className="text-sm font-semibold">{product.seller.store.name}</p>
                 <p className="break-words text-xs text-gray-400">{product.seller.store.location ?? 'International'} · Verified seller</p>
               </div>
-              <div className="col-span-2 grid min-w-0 grid-cols-2 gap-2 sm:ml-auto sm:flex sm:shrink-0 sm:items-center">
+              <div className="col-span-2 grid min-w-0 gap-2 sm:ml-auto sm:flex sm:shrink-0 sm:items-center">
                 <Link className="min-w-0" to={`/store/${product.seller.store.slug}`}><Button className="w-full whitespace-nowrap px-2" variant="outline" size="sm"><StoreIcon className="h-4 w-4 shrink-0" /> {t('visitStore', 'Visit store')}</Button></Link>
                 {chatPath && !(user?.role === 'SELLER' && user.id === sellerUserId) && (
                   <Button className="w-full whitespace-nowrap px-2" size="sm" onClick={openSellerChat}><MessageSquare className="h-4 w-4 shrink-0" /> {t('messageSeller', 'Message seller')}</Button>
@@ -201,7 +201,7 @@ export default function ProductDetail() {
       <div className="mt-12">
         <div className="grid grid-cols-2 gap-1 border-b border-gray-200 dark:border-gray-800 sm:flex sm:flex-wrap">
           {(['description', 'specifications', 'reviews', 'shipping'] as const).map((key) => (
-            <button key={key} onClick={() => setTab(key)} className={cx('whitespace-nowrap px-2 py-3 text-xs font-semibold capitalize sm:px-5 sm:text-sm', tab === key ? 'border-b-2 border-brand-500 text-brand-600' : 'text-gray-500 hover:text-ink')}>{key}{key === 'reviews' ? ` (${product.reviewCount})` : ''}</button>
+            <button key={key} onClick={() => setTab(key)} className={cx('min-w-0 px-2 py-3 text-center text-xs font-semibold capitalize leading-tight sm:whitespace-nowrap sm:px-5 sm:text-sm', tab === key ? 'border-b-2 border-brand-500 text-brand-600' : 'text-gray-500 hover:text-ink')}>{key}{key === 'reviews' ? ` (${product.reviewCount})` : ''}</button>
           ))}
         </div>
         <div className="rounded-b-2xl border-x border-b border-gray-100 bg-white p-6 dark:border-gray-800 dark:bg-gray-900">
