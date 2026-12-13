@@ -20,16 +20,19 @@ export interface Store {
   id: string; sellerId?: string; name: string; slug: string; description: string;
   logoUrl?: string | null; bannerUrl?: string | null; location?: string | null; country?: string | null;
 }
-export interface Category { id: string; name: string; slug: string; imageUrl?: string | null; icon?: string | null; productCount?: number; parentId?: string | null }
+export interface Category { id: string; name: string; slug: string; imageUrl?: string | null; icon?: string | null; productCount?: number; parentId?: string | null; parent?: Category | null }
 export interface StoreSummary extends Store {
   productCount: number; soldCount: number; averageRating: number; favoriteCount: number; coverUrl?: string | null;
 }
 export interface Brand { id: string; name: string; slug: string; logoUrl?: string | null }
 export interface ProductImage { id: string; url: string; alt?: string | null; position: number }
-export interface Variant { id: string; name: string; sku: string; price?: number | null; stock: number; attributes: Record<string, unknown> }
+export interface Variant { id: string; name: string; sku: string; price?: number | null; stock: number; attributes: Record<string, unknown>; imageUrl?: string | null }
 export interface Product {
   id: string; name: string; slug: string; description: string; sku: string;
-  price: number; discountPrice?: number | null; displayPrice?: number; discountPercent?: number;
+  price: number; discountPrice?: number | null; compareAtPrice?: number | null; displayPrice?: number; discountPercent?: number;
+  maxQuantityPerOrder?: number | null; lowStockThreshold?: number; highlightAsBestSeller?: boolean; showUrgencyBar?: boolean; urgencyThreshold?: number;
+  shippingOrigin?: string | null; deliveryEstimate?: string | null; promoText?: string | null; promoCode?: string | null;
+  sellerRating?: number; sellerReviewCount?: number; sellerProductCount?: number;
   stock: number; status: string; averageRating: number; reviewCount: number; soldCount: number; soldToday?: number;
   isFeatured: boolean; isFlashDeal: boolean; country: string; currency: string;
   category?: Category | null; brand?: Brand | null; seller?: Seller | null;

@@ -5,7 +5,7 @@ import { discountPercent, effectivePrice } from '../utils/money.js';
 
 const productInclude = {
   images: { orderBy: { position: 'asc' } },
-  category: true,
+  category: { include: { parent: true } },
   brand: true,
   seller: { include: { store: true } },
   variants: true,
@@ -14,11 +14,12 @@ const productInclude = {
 export function decorate(product: any) {
   if (!product) return product;
   const price = Number(product.price);
+  const originalPrice = product.compareAtPrice == null ? price : Number(product.compareAtPrice);
   const displayPrice = effectivePrice(product);
   return {
     ...product,
     displayPrice,
-    discountPercent: discountPercent(price, product.discountPrice == null ? null : Number(product.discountPrice)),
+    discountPercent: discountPercent(originalPrice, displayPrice),
     imageUrl: product.images?.[0]?.url ?? null,
   };
 }
@@ -89,18 +90,34 @@ export async function getProduct(idOrSlug: string) {
     include: productInclude,
   });
   if (!product || (product.status !== 'ACTIVE' && !product.__admin)) throw notFound('Product not found.');
-  const reviews = await db.findMany('Review', {
-    where: { productId: product.id, status: 'APPROVED' },
-    include: { user: { include: { profile: true } } },
-    orderBy: { createdAt: 'desc' },
-    take: 20,
-  });
-  const related = await db.findMany('Product', {
-    where: { categoryId: product.categoryId, status: 'ACTIVE', id: { not: product.id } },
-    include: productInclude,
-    take: 8,
-  });
-  return { product: decorate(product), reviews, related: related.map(decorate) };
+  const [reviews, related, sellerReviews, sellerProductCount] = await Promise.all([
+    db.findMany('Review', {
+      where: { productId: product.id, status: 'APPROVED' },
+      include: { user: { include: { profile: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+    }),
+    db.findMany('Product', {
+      where: { categoryId: product.categoryId, status: 'ACTIVE', id: { not: product.id } },
+      include: productInclude,
+      take: 8,
+    }),
+    db.findMany('Review', { where: { status: 'APPROVED', product: { sellerId: product.sellerId } } }),
+    db.count('Product', { sellerId: product.sellerId, status: 'ACTIVE' }),
+  ]);
+  const sellerRating = sellerReviews.length
+    ? Math.round((sellerReviews.reduce((total, review) => total + Number(review.rating ?? 0), 0) / sellerReviews.length) * 10) / 10
+    : 0;
+  return {
+    product: {
+      ...decorate(product),
+      sellerRating,
+      sellerReviewCount: sellerReviews.length,
+      sellerProductCount,
+    },
+    reviews,
+    related: related.map(decorate),
+  };
 }
 
 export async function searchSuggestions(q: string) {
@@ -229,6 +246,9 @@ async function ensureSellerOwns(userId: string, sellerId: string) {
 export async function createProduct(userId: string, input: any) {
   const seller = await ensureSellerOwns(userId, input.sellerId);
   if (seller.status !== 'ACTIVE') throw forbidden('Your store must be approved before publishing products.');
+  if (input.compareAtPrice != null && Number(input.compareAtPrice) <= Number(input.price)) {
+    throw badRequest('Compare-at price must be higher than the selling price.');
+  }
   let slug = slugify(input.name) || 'product';
   if (await db.findFirst('Product', { where: { slug } })) slug = `${slug}-${Date.now().toString(36)}`;
   let sku = String(input.sku ?? '').trim() || generateSku(input.name);
@@ -241,10 +261,15 @@ export async function createProduct(userId: string, input: any) {
     slug,
     description: input.description,
     sku,
-    price: input.price,
-    discountPrice: input.discountPrice ?? null,
+    price: input.compareAtPrice ?? input.price,
+    discountPrice: input.compareAtPrice != null ? (input.discountPrice ?? input.price) : (input.discountPrice ?? null),
+    compareAtPrice: input.compareAtPrice ?? null,
+    maxQuantityPerOrder: input.maxQuantityPerOrder ?? null,
     stock: input.stock,
     lowStockThreshold: input.lowStockThreshold ?? 5,
+    highlightAsBestSeller: Boolean(input.highlightAsBestSeller),
+    showUrgencyBar: Boolean(input.showUrgencyBar),
+    urgencyThreshold: input.urgencyThreshold ?? input.lowStockThreshold ?? 5,
     status: input.status ?? 'ACTIVE',
     isFeatured: Boolean(input.isFeatured),
     isFlashDeal: Boolean(input.isFlashDeal),
@@ -258,12 +283,16 @@ export async function createProduct(userId: string, input: any) {
     averageRating: 0,
     reviewCount: 0,
     soldCount: 0,
+    shippingOrigin: input.shippingOrigin ?? null,
+    deliveryEstimate: input.deliveryEstimate ?? null,
+    promoText: input.promoText ?? null,
+    promoCode: input.promoCode ?? null,
   });
   for (const [index, image] of (input.images ?? []).entries()) {
     await db.create('ProductImage', { productId: product.id, url: image.url, publicId: image.publicId ?? null, alt: image.alt ?? null, position: index });
   }
   for (const variant of input.variants ?? []) {
-    await db.create('ProductVariant', { productId: product.id, name: variant.name, sku: variant.sku, price: variant.price ?? null, stock: variant.stock ?? 0, attributes: variant.attributes ?? {} });
+    await db.create('ProductVariant', { productId: product.id, name: variant.name, sku: variant.sku, price: variant.price ?? null, stock: variant.stock ?? 0, attributes: variant.attributes ?? {}, imageUrl: variant.imageUrl ?? null });
   }
   await db.create('Inventory', { productId: product.id, quantity: input.stock, reserved: 0, reorderLevel: input.lowStockThreshold ?? 5 });
   return decorate(product);
@@ -274,9 +303,22 @@ export async function updateProduct(userId: string, id: string, input: any) {
   if (!existing) throw notFound('Product not found.');
   await ensureSellerOwns(userId, existing.sellerId);
   if (input.sku && input.sku !== existing.sku && (await db.findFirst('Product', { where: { sku: input.sku } }))) throw badRequest('That SKU is already used.');
-  const allowed = ['name', 'description', 'sku', 'categoryId', 'brandId', 'price', 'discountPrice', 'stock', 'lowStockThreshold', 'status', 'isFeatured', 'isFlashDeal', 'flashStart', 'flashEnd', 'weight', 'currency', 'country', 'specifications', 'shippingInfo'];
+  const allowed = ['name', 'description', 'sku', 'categoryId', 'brandId', 'price', 'discountPrice', 'compareAtPrice', 'maxQuantityPerOrder', 'stock', 'lowStockThreshold', 'highlightAsBestSeller', 'showUrgencyBar', 'urgencyThreshold', 'shippingOrigin', 'deliveryEstimate', 'promoText', 'promoCode', 'status', 'isFeatured', 'isFlashDeal', 'flashStart', 'flashEnd', 'weight', 'currency', 'country', 'specifications', 'shippingInfo'];
   const data: any = {};
   for (const key of allowed) if (key in input) data[key] = input[key];
+  if ('price' in input || 'compareAtPrice' in input) {
+    const sellingPrice = Number(input.price ?? input.discountPrice ?? existing.discountPrice ?? existing.price);
+    const compareAtPrice = input.compareAtPrice ?? null;
+    if (compareAtPrice != null && Number(compareAtPrice) > sellingPrice) {
+      data.price = compareAtPrice;
+      data.discountPrice = sellingPrice;
+      data.compareAtPrice = compareAtPrice;
+    } else {
+      data.price = sellingPrice;
+      data.discountPrice = null;
+      data.compareAtPrice = null;
+    }
+  }
   if (data.flashStart) data.flashStart = new Date(data.flashStart).toISOString();
   if (data.flashEnd) data.flashEnd = new Date(data.flashEnd).toISOString();
   const product = await db.update('Product', { id }, data);
@@ -289,7 +331,7 @@ export async function updateProduct(userId: string, id: string, input: any) {
   if (input.variants) {
     await db.deleteMany('ProductVariant', { productId: id });
     for (const variant of input.variants) {
-      await db.create('ProductVariant', { productId: id, name: variant.name, sku: variant.sku, price: variant.price ?? null, stock: variant.stock ?? 0, attributes: variant.attributes ?? {} });
+      await db.create('ProductVariant', { productId: id, name: variant.name, sku: variant.sku, price: variant.price ?? null, stock: variant.stock ?? 0, attributes: variant.attributes ?? {}, imageUrl: variant.imageUrl ?? null });
     }
   }
   if ('stock' in input) await db.updateMany('Inventory', { productId: id }, { quantity: input.stock });

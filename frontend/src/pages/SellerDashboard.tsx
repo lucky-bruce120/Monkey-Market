@@ -9,8 +9,8 @@ import { useMoney } from '@/hooks/useMoney';
 import { useI18n } from '@/hooks/useI18n';
 import { useCategories } from '@/hooks/useShop';
 import type { Order, PaginationMeta, Product, Review, SellerDashboard, SellerOrder } from '@/types';
-import { date, dateTime, titleCase } from '@/utils/format';
-import { Badge, Button, Card, EmptyState, ErrorState, Input, PaginationControl, ResponsiveRecordCards, SectionHeading, Select, Spinner, StatCard, Textarea, cx } from '@/components/ui';
+import { date, dateTime, money, titleCase } from '@/utils/format';
+import { Badge, Button, Card, CheckboxFallback, EmptyState, ErrorState, Input, PaginationControl, ResponsiveRecordCards, SectionHeading, Select, Spinner, StatCard, Textarea, cx } from '@/components/ui';
 
 const nav = [
   { to: '/seller', label: 'Overview', icon: ClipboardList, end: true },
@@ -104,67 +104,193 @@ export function SellerOverview() {
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6"><SectionHeading title="Revenue · last 7 days" subtitle="Paid orders only" /><SalesBars sales={sales} formatMoney={formatMoney} /></Card>
-        <Card className="p-6"><SectionHeading title="Top products" action={<Link to="/seller/products" className="text-sm font-semibold text-brand-600 hover:underline">Manage</Link>} /><div className="space-y-3">{topProducts.length ? topProducts.map((product) => <div key={product.id} className="flex items-center gap-3"><img src={product.imageUrl || '/placeholder-product.svg'} alt={product.name} className="h-10 w-10 rounded-lg object-cover" /><div className="flex-1"><p className="text-sm font-medium">{product.name}</p><p className="text-xs text-gray-400">{product.soldCount} sold</p></div><p className="text-sm font-semibold">{formatMoney(product.price)}</p></div>) : <p className="text-sm text-gray-500">No sales data yet.</p>}</div></Card>
+        <Card className="p-6"><SectionHeading title="Top products" action={<Link to="/seller/products" className="text-sm font-semibold text-brand-600 hover:underline">Manage</Link>} /><div className="space-y-3">{topProducts.length ? topProducts.map((product) => <div key={product.id} className="flex items-center gap-3"><img src={product.imageUrl || '/placeholder-product.svg'} alt={product.name} className="h-10 w-10 rounded-lg object-cover" /><div className="flex-1"><p className="text-sm font-medium">{product.name}</p><p className="text-xs text-gray-400">{product.soldCount} sold</p></div><p className="text-sm font-semibold">{formatMoney(product.displayPrice ?? product.discountPrice ?? product.price)}</p></div>) : <p className="text-sm text-gray-500">No sales data yet.</p>}</div></Card>
       </div>
       <Card className="p-6"><SectionHeading title="Recent orders" action={<Link to="/seller/orders" className="text-sm font-semibold text-brand-600 hover:underline">View all</Link>} />{recentOrders.length ? <><ResponsiveRecordCards records={recentOrders.map((so) => ({ id: so.id, title: so.order?.orderNumber ?? '—', fields: [{ label: 'Customer', value: so.order?.user?.email ?? 'Guest' }, { label: 'Status', value: <Badge tone={so.status === 'PAID' ? 'green' : 'yellow'}>{titleCase(so.status)}</Badge> }, { label: 'Net', value: formatMoney(so.netAmount) }] }))} /><div className="hidden overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-gray-400"><tr><th className="py-2">Order</th><th>Customer</th><th>Status</th><th className="text-right">Net</th></tr></thead><tbody className="divide-y divide-gray-100 dark:divide-gray-800">{recentOrders.map((so) => <tr key={so.id}><td className="py-3 font-medium">{so.order?.orderNumber ?? '—'}</td><td>{so.order?.user?.email ?? 'Guest'}</td><td><Badge tone={so.status === 'PAID' ? 'green' : 'yellow'}>{titleCase(so.status)}</Badge></td><td className="text-right font-semibold">{formatMoney(so.netAmount)}</td></tr>)}</tbody></table></div></> : <p className="py-6 text-center text-sm text-gray-500">No orders yet.</p>}</Card>
     </div>
   );
 }
 
-type ProductFormState = {
-  id?: string; name: string; description: string; categoryId: string; price: string; stock: string; imageUrl: string;
+type ProductImageDraft = { url: string; alt: string; publicId?: string };
+type VariantOptionType = 'Color' | 'Size' | 'Style';
+type ProductVariantDraft = {
+  key: string; id?: string; name: string; sku: string; stock: string; price: string;
+  imageUrl: string; optionType: VariantOptionType; color: string;
 };
-const emptyProduct: ProductFormState = { name: '', description: '', categoryId: '', price: '', stock: '0', imageUrl: '' };
+type ProductFormState = {
+  id?: string; name: string; description: string; categoryId: string;
+  sellingPrice: string; compareAtPrice: string; stock: string; maxQuantityPerOrder: string;
+  highlightAsBestSeller: boolean; showUrgencyBar: boolean; urgencyThreshold: string;
+  shippingOrigin: string; deliveryEstimate: string; promoText: string; promoCode: string;
+  images: ProductImageDraft[]; variants: ProductVariantDraft[];
+};
+
+const shippingOrigins = ['Kigali, Rwanda', 'Rwanda', 'China', 'United States', 'Ghana', 'International'];
+const newVariantKey = () => `variant-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const countryOrigin = (country?: string | null) => {
+  if (country === 'RW') return 'Kigali, Rwanda';
+  if (country === 'CN') return 'China';
+  if (country === 'US') return 'United States';
+  if (country === 'GH') return 'Ghana';
+  return country || 'Kigali, Rwanda';
+};
+const emptyProduct = (fallbackCategoryId = ''): ProductFormState => ({
+  name: '', description: '', categoryId: fallbackCategoryId, sellingPrice: '', compareAtPrice: '', stock: '0', maxQuantityPerOrder: '',
+  highlightAsBestSeller: false, showUrgencyBar: false, urgencyThreshold: '15',
+  shippingOrigin: 'Kigali, Rwanda', deliveryEstimate: '5–12 days', promoText: '', promoCode: '',
+  images: [], variants: [],
+});
+const productToForm = (product?: Product, fallbackCategoryId = ''): ProductFormState => {
+  if (!product) return emptyProduct(fallbackCategoryId);
+  const images = product.images?.length
+    ? [...product.images].sort((a, b) => a.position - b.position).map((image) => ({ url: image.url, alt: image.alt ?? product.name }))
+    : product.imageUrl ? [{ url: product.imageUrl, alt: product.name }] : [];
+  const sellingPrice = String(product.discountPrice ?? product.price);
+  const legacyCompareAt = product.compareAtPrice == null && product.discountPrice != null && Number(product.price) > Number(product.discountPrice)
+    ? String(product.price)
+    : '';
+  return {
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    categoryId: product.category?.id ?? fallbackCategoryId,
+    sellingPrice,
+    compareAtPrice: product.compareAtPrice != null ? String(product.compareAtPrice) : legacyCompareAt,
+    stock: String(product.stock),
+    maxQuantityPerOrder: product.maxQuantityPerOrder != null ? String(product.maxQuantityPerOrder) : '',
+    highlightAsBestSeller: Boolean(product.highlightAsBestSeller),
+    showUrgencyBar: Boolean(product.showUrgencyBar),
+    urgencyThreshold: String(product.urgencyThreshold ?? product.lowStockThreshold ?? 15),
+    shippingOrigin: product.shippingOrigin || countryOrigin(product.country),
+    deliveryEstimate: product.deliveryEstimate ?? '5–12 days',
+    promoText: product.promoText ?? '',
+    promoCode: product.promoCode ?? '',
+    images,
+    variants: product.variants?.map((variant) => {
+      const optionType = variant.attributes?.type;
+      return {
+        key: variant.id || newVariantKey(),
+        id: variant.id,
+        name: variant.name,
+        sku: variant.sku,
+        stock: String(variant.stock),
+        price: variant.price != null ? String(variant.price) : '',
+        imageUrl: variant.imageUrl ?? '',
+        optionType: optionType === 'Size' || optionType === 'Style' ? optionType : 'Color',
+        color: typeof variant.attributes?.color === 'string' ? variant.attributes.color : '',
+      };
+    }) ?? [],
+  };
+};
 
 function ProductForm({ product, onDone }: { product?: Product; onDone: () => void }) {
   const { toast } = useUIStore();
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const { data: categories, isLoading: categoriesLoading, isError: categoriesError, error: categoriesQueryError, refetch: refetchCategories } = useCategories();
-  const [form, setForm] = useState<ProductFormState>(product ? {
-    id: product.id, name: product.name, description: product.description, categoryId: product.category?.id ?? '',
-    price: String(product.price), stock: String(product.stock), imageUrl: product.imageUrl ?? product.images?.[0]?.url ?? '',
-  } : { ...emptyProduct, categoryId: categories?.[0]?.id ?? '' });
+  const [form, setForm] = useState<ProductFormState>(() => productToForm(product, categories?.[0]?.id));
   const [uploading, setUploading] = useState(false);
-  const field = (key: keyof ProductFormState) => (event: { target: { value: string } }) => setForm({ ...form, [key]: event.target.value });
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const field = (key: 'name' | 'description' | 'categoryId' | 'sellingPrice' | 'compareAtPrice' | 'stock' | 'maxQuantityPerOrder' | 'urgencyThreshold' | 'shippingOrigin' | 'deliveryEstimate' | 'promoText' | 'promoCode') => (event: { target: { value: string } }) => setForm((current) => ({ ...current, [key]: event.target.value }));
+  const toggle = (key: 'highlightAsBestSeller' | 'showUrgencyBar') => setForm((current) => ({ ...current, [key]: !current[key] }));
+  const sellingPrice = Number(form.sellingPrice) || 0;
+  const compareAtPrice = Number(form.compareAtPrice) || 0;
+  const previewDiscount = compareAtPrice > sellingPrice && sellingPrice > 0 ? Math.round(((compareAtPrice - sellingPrice) / compareAtPrice) * 100) : 0;
+  const priceCurrency = product?.currency ?? 'RWF';
 
   useEffect(() => {
     if (!form.categoryId && categories?.length) setForm((current) => ({ ...current, categoryId: categories[0].id }));
   }, [categories, form.categoryId]);
 
+  const moveImage = (from: number, to: number) => setForm((current) => {
+    const images = [...current.images];
+    const [moved] = images.splice(from, 1);
+    if (!moved) return current;
+    images.splice(to, 0, moved);
+    return { ...current, images };
+  });
+  const removeImage = (index: number) => setForm((current) => {
+    const removed = current.images[index];
+    const images = current.images.filter((_, imageIndex) => imageIndex !== index);
+    const variants = removed ? current.variants.map((variant) => (variant.imageUrl === removed.url ? { ...variant, imageUrl: '' } : variant)) : current.variants;
+    return { ...current, images, variants };
+  });
+  const updateVariant = (key: string, patch: Partial<ProductVariantDraft>) => setForm((current) => ({ ...current, variants: current.variants.map((variant) => (variant.key === key ? { ...variant, ...patch } : variant)) }));
+  const removeVariant = (key: string) => setForm((current) => ({ ...current, variants: current.variants.filter((variant) => variant.key !== key) }));
+  const addVariant = () => setForm((current) => ({
+    ...current,
+    variants: [...current.variants, { key: newVariantKey(), name: '', sku: '', stock: '0', price: '', imageUrl: '', optionType: 'Color', color: '' }],
+  }));
+
+  const uploadImages = async (files: File[]) => {
+    if (!files.length) return;
+    const slots = 6 - form.images.length;
+    if (slots <= 0) { toast('You can add up to six images.', 'info'); return; }
+    const selected = files.slice(0, slots);
+    setUploading(true);
+    try {
+      const uploaded: ProductImageDraft[] = [];
+      for (const file of selected) {
+        const { data } = await api.upload<{ url: string }>(file);
+        uploaded.push({ url: data.url, alt: form.name });
+      }
+      setForm((current) => ({ ...current, images: [...current.images, ...uploaded].slice(0, 6) }));
+      toast(uploaded.length === 1 ? 'Image uploaded' : `${uploaded.length} images uploaded`);
+    } catch (error) { toast(errorMessage(error), 'error'); } finally { setUploading(false); }
+  };
+
   const save = useMutation({
     mutationFn: () => {
+      const variantSuffix = Date.now().toString(36).toUpperCase();
       const payload = {
-        name: form.name,
-        description: form.description,
+        name: form.name.trim(),
+        description: form.description.trim(),
         categoryId: form.categoryId,
-        price: Number(form.price),
-        stock: Number(form.stock),
-        images: [{ url: form.imageUrl, alt: form.name }],
+        price: sellingPrice,
+        compareAtPrice: compareAtPrice > 0 ? compareAtPrice : null,
+        stock: Number(form.stock) || 0,
+        maxQuantityPerOrder: form.maxQuantityPerOrder ? Number(form.maxQuantityPerOrder) : null,
+        lowStockThreshold: Number(form.urgencyThreshold) || 5,
+        highlightAsBestSeller: form.highlightAsBestSeller,
+        showUrgencyBar: form.showUrgencyBar,
+        urgencyThreshold: Number(form.urgencyThreshold) || 5,
+        shippingOrigin: form.shippingOrigin || null,
+        deliveryEstimate: form.deliveryEstimate.trim() || null,
+        promoText: form.promoText.trim() || null,
+        promoCode: form.promoCode.trim() || null,
+        currency: priceCurrency,
+        images: form.images.map((image, index) => ({ url: image.url, alt: image.alt || form.name, position: index })),
+        variants: form.variants
+          .filter((variant) => variant.name.trim())
+          .map((variant, index) => ({
+            name: variant.name.trim(),
+            sku: variant.sku.trim() || `${(form.name.trim().slice(0, 3) || 'VAR').toUpperCase()}-${variantSuffix}-${index + 1}`,
+            price: variant.price ? Number(variant.price) : undefined,
+            stock: Number(variant.stock) || 0,
+            attributes: {
+              type: variant.optionType,
+              ...(variant.optionType === 'Color' && variant.color.trim() ? { color: variant.color.trim() } : {}),
+            },
+            imageUrl: variant.imageUrl || undefined,
+          })),
       };
       return form.id ? api.patch(`/seller/products/${form.id}`, payload) : api.post('/seller/products', payload);
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seller-products'] }); queryClient.invalidateQueries({ queryKey: ['seller-dashboard'] }); toast(form.id ? 'Product updated' : 'Product created'); onDone(); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seller-products'] }); queryClient.invalidateQueries({ queryKey: ['seller-dashboard'] }); queryClient.invalidateQueries({ queryKey: ['product'] }); toast(form.id ? 'Product updated' : 'Product created'); onDone(); },
     onError: (error) => toast(errorMessage(error), 'error'),
   });
-
-  const upload = async (file: File) => {
-    setUploading(true);
-    try {
-      const { data } = await api.upload<{ url: string }>(file);
-      setForm((current) => ({ ...current, imageUrl: data.url }));
-      toast('Image uploaded');
-    } catch (error) { toast(errorMessage(error), 'error'); } finally { setUploading(false); }
-  };
 
   return (
     <form
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
-        if (!form.imageUrl) { toast('Upload a product image first.', 'error'); return; }
+        if (!form.categoryId) { toast('Choose a category.', 'error'); return; }
+        if (!form.images.length) { toast('Add at least one product image.', 'error'); return; }
+        if (sellingPrice <= 0) { toast('Enter a selling price.', 'error'); return; }
+        if (compareAtPrice > 0 && compareAtPrice <= sellingPrice) { toast('Compare-at price must be higher than the selling price.', 'error'); return; }
         save.mutate();
       }}
-      className="space-y-4"
+      className="space-y-6"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Product name" value={form.name} onChange={field('name')} required minLength={2} className="sm:col-span-2" />
@@ -177,17 +303,121 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
           {categoriesError && <p className="mt-1 text-xs text-red-500">{errorMessage(categoriesQueryError)} <button type="button" onClick={() => void refetchCategories()} className="font-semibold underline">Retry</button></p>}
           {!categoriesLoading && !categoriesError && !categories?.length && <p className="mt-1 text-xs text-gray-500">Ask a super admin to add and activate a category before creating products.</p>}
         </div>
-        <Input label={t('price', 'Price')} type="number" min="0.01" step="0.01" value={form.price} onChange={field('price')} required />
-        <Input label={t('quantity', 'Quantity available')} type="number" min="0" value={form.stock} onChange={field('stock')} required />
+        <Input label="Quantity available" type="number" min="0" value={form.stock} onChange={field('stock')} required />
+        <Input label={`Selling price (${priceCurrency})`} type="number" min="0.01" step="0.01" value={form.sellingPrice} onChange={field('sellingPrice')} required />
+        <Input label={`Compare-at price (${priceCurrency}, optional)`} type="number" min="0" step="0.01" value={form.compareAtPrice} onChange={field('compareAtPrice')} />
+        <Input label="Max quantity per order (optional)" type="number" min="1" step="1" value={form.maxQuantityPerOrder} onChange={field('maxQuantityPerOrder')} placeholder="Defaults to available stock" />
       </div>
+
+      <div className="rounded-xl bg-gray-50 p-4 text-sm dark:bg-gray-800/60">
+        <p className="font-medium">Price preview</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-lg font-bold text-ink dark:text-white">{sellingPrice > 0 ? money(sellingPrice, priceCurrency) : '—'}</span>
+          {compareAtPrice > sellingPrice && <span className="text-xs text-gray-400 line-through">{money(compareAtPrice, priceCurrency)}</span>}
+          {previewDiscount > 0 && <Badge tone="red" className="bg-rose-500 text-white dark:bg-rose-500 dark:text-white">-{previewDiscount}% OFF</Badge>}
+        </div>
+        <p className="mt-1 text-xs text-gray-500">Buyers see this price in their selected currency.</p>
+      </div>
+
       <div className="rounded-xl border border-dashed border-gray-200 p-4 dark:border-gray-700">
-        <p className="mb-2 text-sm font-medium">{t('image', 'Product image')}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          {form.imageUrl && <img src={form.imageUrl} alt="Preview" className="h-16 w-16 rounded-lg object-cover" />}
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:border-brand-400 dark:border-gray-700"><Upload className="h-4 w-4" />{uploading ? 'Uploading…' : t('upload', 'Upload image')}<input type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); }} /></label>
-          {!form.imageUrl && <span className="text-xs text-gray-400">JPG, PNG or WebP</span>}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-sm font-medium">Product images</p>
+            <p className="text-xs text-gray-500">Add up to six images. Drag to reorder, or make an image the cover.</p>
+          </div>
+          <span className="text-xs text-gray-400">{form.images.length}/6</span>
+        </div>
+        {form.images.length ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {form.images.map((image, index) => (
+              <div
+                key={`${image.url}-${index}`}
+                draggable
+                onDragStart={() => setDragIndex(index)}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={() => { if (dragIndex != null && dragIndex !== index) moveImage(dragIndex, index); setDragIndex(null); }}
+                onDragEnd={() => setDragIndex(null)}
+                className="relative cursor-move overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
+              >
+                <img src={image.url} alt={image.alt || form.name} className="aspect-square w-full object-cover" />
+                {index === 0 && <Badge tone="brand" className="absolute left-2 top-2">Cover</Badge>}
+                <div className="absolute inset-x-2 bottom-2 flex flex-wrap gap-1">
+                  {index !== 0 && <Button type="button" size="sm" variant="secondary" className="flex-1" onClick={() => moveImage(index, 0)}>Make cover</Button>}
+                  <Button type="button" size="sm" variant="outline" onClick={() => removeImage(index)} aria-label={`Remove image ${index + 1}`}><Trash2 className="h-3.5 w-3.5" /></Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        {form.images.length < 6 && (
+          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium hover:border-brand-400 dark:border-gray-700">
+            <Upload className="h-4 w-4" />{uploading ? 'Uploading…' : 'Upload images'}
+            <input type="file" accept="image/*" multiple className="hidden" onChange={(event) => { const files = Array.from(event.target.files ?? []); void uploadImages(files); event.target.value = ''; }} />
+          </label>
+        )}
+        {!form.images.length && <p className="mt-2 text-xs text-gray-400">JPG, PNG, or WebP. The first image is the cover.</p>}
+      </div>
+
+      <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-sm font-medium">Variants and options (optional)</p>
+            <p className="text-xs text-gray-500">Add color, size, or style options with their own stock and image.</p>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={addVariant}><Plus className="h-4 w-4" /> Add variant</Button>
+        </div>
+        <div className="mt-3 space-y-3">
+          {form.variants.map((variant, index) => (
+            <div key={variant.key} className="rounded-xl border border-gray-100 p-3 dark:border-gray-800">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-medium">Option {index + 1}</p>
+                <Button type="button" size="sm" variant="ghost" className="text-red-600" onClick={() => removeVariant(variant.key)}><Trash2 className="h-3.5 w-3.5" /> Remove</Button>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <Select label="Type" value={variant.optionType} onChange={(event) => updateVariant(variant.key, { optionType: event.target.value as VariantOptionType })}>
+                  <option value="Color">Color</option>
+                  <option value="Size">Size</option>
+                  <option value="Style">Style</option>
+                </Select>
+                <Input label="Option name" value={variant.name} onChange={(event) => updateVariant(variant.key, { name: event.target.value })} placeholder="Red, Large, Slim" />
+                <Input label="Stock" type="number" min="0" step="1" value={variant.stock} onChange={(event) => updateVariant(variant.key, { stock: event.target.value })} />
+                <Input label="Price override (optional)" type="number" min="0" step="0.01" value={variant.price} onChange={(event) => updateVariant(variant.key, { price: event.target.value })} />
+                {variant.optionType === 'Color' && <Input label="Swatch color (optional)" value={variant.color} onChange={(event) => updateVariant(variant.key, { color: event.target.value })} placeholder="#ef4444 or red" />}
+                <Select label="Linked image (optional)" value={variant.imageUrl} onChange={(event) => updateVariant(variant.key, { imageUrl: event.target.value })}>
+                  <option value="">No linked image</option>
+                  {form.images.map((image, imageIndex) => <option key={`${image.url}-${imageIndex}`} value={image.url}>Image {imageIndex + 1}</option>)}
+                </Select>
+              </div>
+            </div>
+          ))}
+          {!form.variants.length && <p className="text-xs text-gray-500">No variants added. Buyers will see one product option.</p>}
         </div>
       </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-gray-700 sm:col-span-2">
+          <p className="text-sm font-medium">Merchandising and trust</p>
+          <CheckboxFallback checked={form.highlightAsBestSeller} label="Show a Best seller badge" onChange={() => toggle('highlightAsBestSeller')} />
+          <CheckboxFallback checked={form.showUrgencyBar} label="Show a low-stock urgency bar" onChange={() => toggle('showUrgencyBar')} />
+          <Input label="Low-stock threshold" type="number" min="1" step="1" value={form.urgencyThreshold} onChange={field('urgencyThreshold')} />
+          <p className="text-xs text-gray-500">The urgency bar appears when stock falls to this number or below.</p>
+        </div>
+        <Select label="Ships from" value={form.shippingOrigin} onChange={field('shippingOrigin')}>
+          {shippingOrigins.map((origin) => <option key={origin} value={origin}>{origin}</option>)}
+          {form.shippingOrigin && !shippingOrigins.includes(form.shippingOrigin) && <option value={form.shippingOrigin}>{form.shippingOrigin}</option>}
+        </Select>
+        <Input label="Estimated delivery window" value={form.deliveryEstimate} onChange={field('deliveryEstimate')} placeholder="5–12 days" />
+      </div>
+
+      <div className="rounded-xl border border-gray-200 p-4 dark:border-gray-700">
+        <p className="text-sm font-medium">Product promo banner (optional)</p>
+        <p className="mt-1 text-xs text-gray-500">Use this for a bundle offer or free delivery note on the product page.</p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-[1fr_220px]">
+          <Input label="Promo text" value={form.promoText} onChange={field('promoText')} placeholder="Buy 2 sets and get free delivery in Kigali." />
+          <Input label="Coupon code" value={form.promoCode} onChange={field('promoCode')} placeholder="MMSTATIONERY" />
+        </div>
+      </div>
+
       <div className="flex gap-2"><Button type="submit" loading={save.isPending}>{form.id ? t('saveChanges', 'Save changes') : t('createProduct', 'Create product')}</Button><Button type="button" variant="ghost" onClick={onDone}>{t('cancel', 'Cancel')}</Button></div>
     </form>
   );
@@ -211,16 +441,16 @@ export function SellerProducts() {
   }, [page, products.data?.meta.totalPages]);
   const remove = useMutation({
     mutationFn: (id: string) => api.delete(`/seller/products/${id}`),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seller-products'] }); queryClient.invalidateQueries({ queryKey: ['seller-dashboard'] }); toast('Product deleted'); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seller-products'] }); queryClient.invalidateQueries({ queryKey: ['seller-dashboard'] }); queryClient.invalidateQueries({ queryKey: ['product'] }); toast('Product deleted'); },
     onError: (error) => toast(errorMessage(error), 'error'),
   });
   return (
     <div className="space-y-6">
       <SectionHeading title={t('products', 'Products')} subtitle="Create, edit and publish products." action={<Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" />{t('newProduct', 'New product')}</Button>} />
-      {editing && <Card className="p-6"><h2 className="mb-4 text-lg font-bold">{editing === 'new' ? t('newProduct', 'New product') : `Edit ${editing.name}`}</h2><ProductForm product={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} /></Card>}
+      {editing && <Card className="p-6"><h2 className="mb-4 text-lg font-bold">{editing === 'new' ? t('newProduct', 'New product') : `Edit ${editing.name}`}</h2><ProductForm key={editing === 'new' ? 'new' : editing.id} product={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} /></Card>}
       <Card className="overflow-hidden">
         {products.isLoading ? <Spinner /> : products.isError ? <ErrorState message={errorMessage(products.error)} /> : !products.data?.items.length ? <EmptyState title="No products yet" description="Add your first product to start selling." icon={<Package className="h-10 w-10" />} /> : (
-          <><ResponsiveRecordCards records={products.data.items.map((product) => ({ id: product.id, title: product.name, subtitle: `${product.soldCount} sold`, fields: [{ label: 'SKU', value: product.sku }, { label: 'Price', value: formatMoney(product.price) }, { label: 'Stock', value: product.stock }, { label: 'Status', value: <Badge tone={product.status === 'ACTIVE' ? 'green' : 'gray'}>{titleCase(product.status)}</Badge> }], actions: <><Button size="sm" variant="ghost" onClick={() => setEditing(product)}>Edit</Button><Button size="sm" variant="ghost" className="text-red-600" onClick={() => { if (confirm(`Delete ${product.name}?`)) remove.mutate(product.id); }}><Trash2 className="h-4 w-4" /></Button></> }))} /><div className="hidden overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/60"><tr><th className="p-4">Product</th><th>SKU</th><th>Price</th><th>Stock</th><th>Status</th><th className="text-right">Actions</th></tr></thead><tbody className="divide-y divide-gray-100 dark:divide-gray-800">{products.data.items.map((product) => <tr key={product.id}><td className="p-4"><div className="flex items-center gap-3"><img src={product.imageUrl || product.images?.[0]?.url || '/placeholder-product.svg'} alt={product.name} className="h-11 w-11 rounded-lg object-cover" /><div><p className="font-medium">{product.name}</p><p className="text-xs text-gray-400">{product.soldCount} sold</p></div></div></td><td className="font-mono text-xs">{product.sku}</td><td className="font-semibold">{formatMoney(product.price)}</td><td>{product.stock}</td><td><Badge tone={product.status === 'ACTIVE' ? 'green' : 'gray'}>{titleCase(product.status)}</Badge></td><td className="text-right"><Button size="sm" variant="ghost" onClick={() => setEditing(product)}>Edit</Button><Button size="sm" variant="ghost" className="text-red-600" onClick={() => { if (confirm(`Delete ${product.name}?`)) remove.mutate(product.id); }}><Trash2 className="h-4 w-4" /></Button></td></tr>)}</tbody></table></div></>
+          <><ResponsiveRecordCards records={products.data.items.map((product) => ({ id: product.id, title: product.name, subtitle: `${product.soldCount} sold`, fields: [{ label: 'SKU', value: product.sku }, { label: 'Price', value: formatMoney(product.displayPrice ?? product.discountPrice ?? product.price) }, { label: 'Stock', value: product.stock }, { label: 'Status', value: <Badge tone={product.status === 'ACTIVE' ? 'green' : 'gray'}>{titleCase(product.status)}</Badge> }], actions: <><Button size="sm" variant="ghost" onClick={() => setEditing(product)}>Edit</Button><Button size="sm" variant="ghost" className="text-red-600" onClick={() => { if (confirm(`Delete ${product.name}?`)) remove.mutate(product.id); }}><Trash2 className="h-4 w-4" /></Button></> }))} /><div className="hidden overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/60"><tr><th className="p-4">Product</th><th>SKU</th><th>Price</th><th>Stock</th><th>Status</th><th className="text-right">Actions</th></tr></thead><tbody className="divide-y divide-gray-100 dark:divide-gray-800">{products.data.items.map((product) => <tr key={product.id}><td className="p-4"><div className="flex items-center gap-3"><img src={product.imageUrl || product.images?.[0]?.url || '/placeholder-product.svg'} alt={product.name} className="h-11 w-11 rounded-lg object-cover" /><div><p className="font-medium">{product.name}</p><p className="text-xs text-gray-400">{product.soldCount} sold</p></div></div></td><td className="font-mono text-xs">{product.sku}</td><td className="font-semibold">{formatMoney(product.displayPrice ?? product.discountPrice ?? product.price)}</td><td>{product.stock}</td><td><Badge tone={product.status === 'ACTIVE' ? 'green' : 'gray'}>{titleCase(product.status)}</Badge></td><td className="text-right"><Button size="sm" variant="ghost" onClick={() => setEditing(product)}>Edit</Button><Button size="sm" variant="ghost" className="text-red-600" onClick={() => { if (confirm(`Delete ${product.name}?`)) remove.mutate(product.id); }}><Trash2 className="h-4 w-4" /></Button></td></tr>)}</tbody></table></div></>
         )}
       </Card>
       <PaginationControl meta={products.data?.meta} onPage={setPage} />
@@ -235,7 +465,7 @@ export function SellerInventory() {
   const products = useQuery({ queryKey: ['seller-products', 'inventory'], queryFn: async () => (await api.get<Product[]>('/seller/products?limit=100')).data });
   const update = useMutation({
     mutationFn: ({ id, qty }: { id: string; qty: number }) => api.patch(`/seller/inventory/${id}`, { quantity: qty }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seller-products'] }); queryClient.invalidateQueries({ queryKey: ['seller-dashboard'] }); toast('Stock updated'); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['seller-products'] }); queryClient.invalidateQueries({ queryKey: ['seller-dashboard'] }); queryClient.invalidateQueries({ queryKey: ['product'] }); toast('Stock updated'); },
     onError: (error) => toast(errorMessage(error), 'error'),
   });
   return (

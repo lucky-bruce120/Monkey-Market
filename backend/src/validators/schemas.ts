@@ -48,8 +48,17 @@ export const productSchema = z.object({
   brandId: z.string().nullable().optional(),
   price: z.number().positive('Price must be greater than zero'),
   discountPrice: z.number().positive().nullable().optional(),
+  compareAtPrice: z.number().positive().nullable().optional(),
+  maxQuantityPerOrder: z.number().int().positive().nullable().optional(),
   stock: z.number().int().min(0),
   lowStockThreshold: z.number().int().min(0).optional(),
+  highlightAsBestSeller: z.boolean().optional(),
+  showUrgencyBar: z.boolean().optional(),
+  urgencyThreshold: z.number().int().min(1).max(999).optional(),
+  shippingOrigin: z.string().max(80).nullable().optional(),
+  deliveryEstimate: z.string().max(80).nullable().optional(),
+  promoText: z.string().max(200).nullable().optional(),
+  promoCode: z.string().max(40).nullable().optional(),
   status: z.enum(['DRAFT', 'ACTIVE', 'INACTIVE']).default('ACTIVE'),
   isFeatured: z.boolean().optional(),
   isFlashDeal: z.boolean().optional(),
@@ -60,8 +69,8 @@ export const productSchema = z.object({
   country: z.string().regex(/^[A-Z]{2}$/).default('RW'),
   specifications: z.record(z.string(), z.unknown()).optional(),
   shippingInfo: z.record(z.string(), z.unknown()).optional(),
-  images: z.array(z.object({ url: mediaUrl, publicId: z.string().optional(), alt: z.string().optional() })).min(1, 'Add at least one image'),
-  variants: z.array(z.object({ name: name, sku: z.string().min(2), price: z.number().positive().optional(), stock: z.number().int().min(0).default(0), attributes: z.record(z.string(), z.unknown()) })).optional(),
+  images: z.array(z.object({ url: mediaUrl, publicId: z.string().optional(), alt: z.string().optional() })).min(1, 'Add at least one image').max(6, 'A product can have up to six images'),
+  variants: z.array(z.object({ name: name, sku: z.string().min(2), price: z.number().positive().optional(), stock: z.number().int().min(0).default(0), attributes: z.record(z.string(), z.unknown()), imageUrl: mediaUrl.optional() })).optional(),
 });
 
 export const productQuerySchema = z.object({

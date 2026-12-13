@@ -1,5 +1,14 @@
-export const money = (amount: number, currency = 'USD') =>
-  new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(amount) || 0);
+const zeroDecimalCurrencies = new Set(['RWF', 'JPY', 'KRW', 'VND', 'CLP']);
+
+export const money = (amount: number, currency = 'USD') => {
+  const digits = zeroDecimalCurrencies.has(currency) ? 0 : 2;
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(Number(amount) || 0);
+};
 
 export const number = (value: number) => new Intl.NumberFormat('en-US').format(value || 0);
 
