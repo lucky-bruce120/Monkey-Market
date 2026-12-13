@@ -137,6 +137,69 @@ export async function listBrands() {
   return db.findMany('Brand', { orderBy: { name: 'asc' } });
 }
 
+/** Ranks products by units sold since midnight, falling back to lifetime sales
+ * when today's orders are still empty. Each product also gets a `soldToday` count. */
+export async function listSellingFast(limit = 6) {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  const orders = await db.findMany('Order', { where: { createdAt: { gte: startOfToday.toISOString() } } });
+  const todayOrders = new Set(orders.filter((order) => order.status !== 'CANCELLED').map((order) => order.id));
+  const orderItems = todayOrders.size ? await db.findMany('OrderItem', {}) : [];
+  const units = new Map<string, number>();
+  for (const item of orderItems) {
+    if (!todayOrders.has(item.orderId)) continue;
+    units.set(item.productId, (units.get(item.productId) ?? 0) + Number(item.quantity ?? 0));
+  }
+
+  const products = await db.findMany('Product', { where: { status: 'ACTIVE' }, include: productInclude });
+  return products
+    .map((product) => ({ ...decorate(product), soldToday: units.get(product.id) ?? 0 }))
+    .sort((a, b) => b.soldToday - a.soldToday || b.soldCount - a.soldCount || b.averageRating - a.averageRating)
+    .slice(0, Math.max(1, Math.min(24, limit)));
+}
+
+/** Best-selling and most-wishlisted storefronts for the home page. */
+export async function listStores(limit = 8) {
+  const [stores, products, wishlistItems] = await Promise.all([
+    db.findMany('Store', { include: { seller: { include: { user: { include: { profile: true } } } } } }),
+    db.findMany('Product', { where: { status: 'ACTIVE' }, include: { images: { orderBy: { position: 'asc' } } } }),
+    db.findMany('WishlistItem', {}),
+  ]);
+
+  const sellerByProduct = new Map(products.map((product) => [product.id, product.sellerId]));
+  const favorites = new Map<string, number>();
+  for (const item of wishlistItems) {
+    const sellerId = sellerByProduct.get(item.productId);
+    if (sellerId) favorites.set(sellerId, (favorites.get(sellerId) ?? 0) + 1);
+  }
+
+  const stats = new Map<string, { sold: number; count: number; rating: number; cover: string | null }>();
+  for (const product of products) {
+    const stat = stats.get(product.sellerId) ?? { sold: 0, count: 0, rating: 0, cover: null };
+    stat.sold += Number(product.soldCount ?? 0);
+    stat.count += 1;
+    stat.rating += Number(product.averageRating ?? 0);
+    if (!stat.cover && product.images?.[0]?.url) stat.cover = product.images[0].url;
+    stats.set(product.sellerId, stat);
+  }
+
+  return stores
+    .map((store) => {
+      const stat = stats.get(store.sellerId) ?? { sold: 0, count: 0, rating: 0, cover: null };
+      return {
+        ...store,
+        productCount: stat.count,
+        soldCount: stat.sold,
+        averageRating: stat.count ? Number((stat.rating / stat.count).toFixed(1)) : 0,
+        favoriteCount: favorites.get(store.sellerId) ?? 0,
+        coverUrl: stat.cover ?? store.bannerUrl ?? store.logoUrl ?? null,
+      };
+    })
+    .sort((a, b) => b.soldCount - a.soldCount || b.favoriteCount - a.favoriteCount || b.averageRating - a.averageRating)
+    .slice(0, Math.max(1, Math.min(24, limit)));
+}
+
 export async function getStorefront(slug: string, query: any = {}) {
   const store = await db.findFirst('Store', {
     where: { OR: [{ slug }, { id: slug }] },

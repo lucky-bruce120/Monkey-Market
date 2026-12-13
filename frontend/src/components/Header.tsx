@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Bell, ChevronDown, Globe, Heart, LayoutDashboard, LogOut, Menu, MessageSquare, Moon, ShoppingCart, Store, Sun, User as UserIcon, X } from 'lucide-react';
 import { api } from '@/services/api';
@@ -13,12 +13,13 @@ import { SearchBar } from './SearchBar';
 import { cx } from './ui';
 
 const supplier = ['Electronics', 'Fashion', 'Home & Living', 'Beauty', 'Sports & Outdoors', 'Books', 'Toys & Games'];
-const currencies = ['RWF', 'USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CNY', 'GHS', 'NGN', 'KES', 'INR', 'BRL'];
-const countries = ['RW', 'US', 'GB', 'DE', 'FR', 'CN', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'];
+const currencies = ['RWF'];
+const countries = ['RW'];
 const languages = [{ code: 'en', name: 'English' }, { code: 'rw', name: 'Ikinyarwanda' }, { code: 'fr', name: 'Français' }];
 
 export function Header() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, token, logout } = useAuthStore();
   const { theme, toggleTheme, mobileMenu, setMobileMenu, toast } = useUIStore();
   const { currency, country, locale, setCurrency, setCountry, setLocale } = usePreferences();
@@ -28,7 +29,43 @@ export function Header() {
   const { data: notifications } = useNotifications(Boolean(token));
   const [accountOpen, setAccountOpen] = useState(false);
   const [localeOpen, setLocaleOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const localeButtonRef = useRef<HTMLButtonElement>(null);
+  const accountButtonRef = useRef<HTMLButtonElement>(null);
   const unread = notifications?.filter((n) => !n.isRead).length ?? 0;
+
+  useEffect(() => {
+    setAccountOpen(false);
+    setLocaleOpen(false);
+    setMobileMenu(false);
+  }, [location.pathname, location.search, setMobileMenu]);
+
+  useEffect(() => {
+    if (!accountOpen && !localeOpen && !mobileMenu) return;
+    const closeMenus = (restoreFocus: boolean) => {
+      if (restoreFocus) {
+        if (accountOpen) accountButtonRef.current?.focus();
+        else if (localeOpen) localeButtonRef.current?.focus();
+        else if (mobileMenu) menuButtonRef.current?.focus();
+      }
+      setAccountOpen(false);
+      setLocaleOpen(false);
+      setMobileMenu(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeMenus(true);
+    };
+    const handlePointerDown = (event: PointerEvent) => {
+      if (headerRef.current && event.target instanceof Node && !headerRef.current.contains(event.target)) closeMenus(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [accountOpen, localeOpen, mobileMenu, setMobileMenu]);
 
   const navCategories = categories?.length ? categories.filter((c) => !c.parentId).slice(0, 7) : supplier.map((name) => ({ name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-') }));
 
@@ -40,12 +77,12 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur dark:border-gray-800 dark:bg-gray-950/95">
+    <header ref={headerRef} className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur dark:border-gray-800 dark:bg-gray-950/95">
       <div className="bg-ink px-4 py-1.5 text-center text-[11px] font-medium text-gray-200">
-        <span className="text-brand-400">Free shipping</span> on orders over $100 · <Link to="/flash-deals" className="underline decoration-brand-400 underline-offset-2">Flash deals updated daily</Link> · <span className="hidden sm:inline">Shop Smart. Trade Global.</span>
+        <span className="text-brand-400">Free shipping</span> on orders over $100 · <Link to="/flash-deals" className="underline decoration-brand-400 underline-offset-2">Flash deals updated daily</Link> · <span className="hidden sm:inline">Fast, tracked delivery</span>
       </div>
       <div className="mx-auto flex h-[64px] w-full min-w-0 max-w-[1400px] items-center gap-1 px-2 sm:h-[72px] sm:gap-4 sm:px-6">
-        <button onClick={() => setMobileMenu(!mobileMenu)} className="shrink-0 rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden dark:text-gray-300" aria-label="Toggle menu" aria-expanded={mobileMenu} aria-controls="primary-navigation">
+        <button ref={menuButtonRef} onClick={() => { setMobileMenu(!mobileMenu); setAccountOpen(false); setLocaleOpen(false); }} className="shrink-0 rounded-lg p-2 text-gray-600 hover:bg-gray-100 lg:hidden dark:text-gray-300" aria-label="Toggle menu" aria-expanded={mobileMenu} aria-controls="primary-navigation">
           {mobileMenu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
         <Logo compact className="min-w-0 shrink-0 sm:hidden" />
@@ -53,13 +90,13 @@ export function Header() {
         <div className="hidden max-w-2xl flex-1 md:block"><SearchBar /></div>
         <div className="ml-auto flex min-w-0 shrink-0 items-center gap-0 sm:gap-2">
           <div className="relative">
-            <button onClick={() => setLocaleOpen(!localeOpen)} aria-label={t('language', 'Language and region')} className="flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
+            <button ref={localeButtonRef} onClick={() => { setLocaleOpen(!localeOpen); setAccountOpen(false); }} aria-label={t('language', 'Language and region')} aria-expanded={localeOpen} aria-controls="locale-menu" className="flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800">
               <Globe className="h-5 w-5" />
               <span className="hidden sm:inline">{locale.toUpperCase()} · {currency}</span>
               <ChevronDown className="hidden h-3 w-3 sm:inline" />
             </button>
             {localeOpen && (
-              <div className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-gray-100 bg-white p-3 shadow-hover dark:border-gray-700 dark:bg-gray-900">
+              <div id="locale-menu" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-gray-100 bg-white p-3 shadow-hover dark:border-gray-700 dark:bg-gray-900">
                 <label className="text-xs font-semibold uppercase tracking-wide text-gray-400">{t('language', 'Language')}</label>
                 <select value={locale} onChange={(e) => setLocale(e.target.value)} className="mt-1 w-full rounded-lg border border-gray-200 bg-white p-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
                   {languages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}
@@ -91,13 +128,13 @@ export function Header() {
             {(cart?.itemCount ?? 0) > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-500 px-1 text-[10px] font-bold text-white">{cart?.itemCount}</span>}
           </NavLink>}
           <div className="relative">
-            <button onClick={() => setAccountOpen(!accountOpen)} className="flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800">
+            <button ref={accountButtonRef} onClick={() => { setAccountOpen(!accountOpen); setLocaleOpen(false); }} aria-label={t('account', 'Account')} aria-expanded={accountOpen} aria-controls="account-menu" className="flex items-center gap-1 rounded-lg px-2 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800">
               <UserIcon className="h-5 w-5" />
               <span className="hidden lg:inline">{user?.profile ? `Hi, ${user.profile.firstName}` : t('account', 'Account')}</span>
               <ChevronDown className="hidden h-3 w-3 lg:inline" />
             </button>
             {accountOpen && (
-              <div className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-gray-100 bg-white py-2 shadow-hover dark:border-gray-700 dark:bg-gray-900">
+              <div id="account-menu" className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-gray-100 bg-white py-2 shadow-hover dark:border-gray-700 dark:bg-gray-900">
                 {!token ? (
                   <>
                     <AccountLink to="/login" label={t('login', 'Sign in')} onClick={() => setAccountOpen(false)} />
@@ -124,6 +161,7 @@ export function Header() {
                       <AccountLink to="/seller/messages" label={t('messages', 'Messages')} icon={<MessageSquare className="h-4 w-4" />} onClick={() => setAccountOpen(false)} />
                     </>}
                     {user?.role === 'SUPER_ADMIN' && <AccountLink to="/admin" label="Admin dashboard" icon={<LayoutDashboard className="h-4 w-4" />} onClick={() => setAccountOpen(false)} />}
+                    <AccountLink to="/notifications" label={t('notifications', 'Notifications')} icon={<Bell className="h-4 w-4" />} onClick={() => setAccountOpen(false)} />
                     <button onClick={doLogout} className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"><LogOut className="h-4 w-4" />{t('logout', 'Sign out')}</button>
                   </>
                 )}
@@ -140,7 +178,7 @@ export function Header() {
               {category.name}
             </NavLink>
           ))}
-          <NavLink to="/flash-deals" className="shrink-0 rounded-lg px-3 py-1.5 font-semibold text-red-600 dark:text-red-400">⚡ Flash Deals</NavLink>
+          <NavLink to="/flash-deals" className="shrink-0 rounded-lg px-3 py-1.5 font-semibold text-red-600 dark:text-red-400">Flash Deals</NavLink>
         </nav>
         <div className="border-t border-gray-100 p-3 md:hidden dark:border-gray-800"><SearchBar /></div>
       </div>

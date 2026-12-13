@@ -4,23 +4,24 @@ import { useMutation } from '@tanstack/react-query';
 import { Facebook, Instagram, Linkedin, Mail, MapPin, Phone, Send, Twitter } from 'lucide-react';
 import { api, errorMessage } from '@/services/api';
 import { useI18n } from '@/hooks/useI18n';
+import { useAuthStore } from '@/store/auth';
 import { useUIStore } from '@/store/ui';
 import { Logo } from './Logo';
 import { Button, Input } from './ui';
 
-const groups = [
-  { title: 'Shop', links: [['All products', '/shop'], ['Flash deals', '/flash-deals'], ['Best sellers', '/best-sellers'], ['New arrivals', '/new-arrivals'], ['Featured', '/featured']] },
-  { title: 'Customer care', links: [['Help center', '/help'], ['My orders', '/orders'], ['Returns & refunds', '/return-refund'], ['Shipping info', '/help#shipping'], ['Contact us', '/contact']] },
-  { title: 'Company', links: [['About us', '/about'], ['Become a seller', '/register/seller'], ['Seller dashboard', '/seller'], ['Privacy policy', '/privacy'], ['Terms & conditions', '/terms']] },
-];
-
 export function Footer() {
   const { toast } = useUIStore();
+  const { user } = useAuthStore();
+  const groups = [
+    { title: 'Shop', links: [['All products', '/shop'], ['Flash deals', '/flash-deals'], ['Best sellers', '/best-sellers'], ['New arrivals', '/new-arrivals'], ['Featured', '/featured']] },
+    { title: 'Customer care', links: [['Help center', '/help'], ['My orders', '/orders'], ['Returns & refunds', '/return-refund'], ['Shipping info', '/help#shipping'], ['Contact us', '/contact']] },
+    { title: 'Company', links: [['About us', '/about'], ['Become a seller', '/register/seller'], ...(user?.role === 'SELLER' ? [['Seller dashboard', '/seller']] : []), ['Privacy policy', '/privacy'], ['Terms & conditions', '/terms']] },
+  ];
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const subscribe = useMutation({
     mutationFn: () => api.post('/contact', { name: 'Newsletter subscriber', email, subject: 'Newsletter subscription', message: 'Please add me to the Monkey Market newsletter.' }),
-    onSuccess: () => { toast('Thanks for subscribing!'); setEmail(''); },
+    onSuccess: () => { toast('Subscribed. Check your inbox.'); setEmail(''); },
     onError: (error) => toast(errorMessage(error), 'error'),
   });
 
@@ -31,7 +32,7 @@ export function Footer() {
           <div className="lg:col-span-2">
             <Logo light />
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-gray-400">
-              A global marketplace built on trust, smart discovery and great value. Discover independent sellers, authentic products and a shopping experience that puts you first.
+              An online marketplace for independent sellers. Shop products from around the world with tracked delivery and secure payments.
             </p>
             <div className="mt-5 flex gap-2">
               {[Facebook, Instagram, Twitter, Linkedin].map((Icon, i) => (

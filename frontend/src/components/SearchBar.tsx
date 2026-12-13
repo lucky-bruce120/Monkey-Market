@@ -8,7 +8,19 @@ import { cx } from './ui';
 
 type Suggestion = { products?: { id: string; name: string; slug: string; price: number; image?: string | null; category?: string }[]; categories?: { id: string; name: string; slug: string }[] };
 
-export function SearchBar({ className = '', autoFocus = false }: { className?: string; autoFocus?: boolean }) {
+type SearchBarProps = {
+  className?: string;
+  autoFocus?: boolean;
+  variant?: 'default' | 'hero';
+  placeholder?: string;
+};
+
+export function SearchBar({
+  className = '',
+  autoFocus = false,
+  variant = 'default',
+  placeholder = 'Search products, brands and categories',
+}: SearchBarProps) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -43,20 +55,38 @@ export function SearchBar({ className = '', autoFocus = false }: { className?: s
     <div ref={wrapper} className={cx('relative w-full', className)}>
       <form
         onSubmit={(e) => { e.preventDefault(); submit(); }}
-        className="flex h-11 items-center rounded-full border-2 border-brand-500 bg-white pl-4 pr-1.5 shadow-sm dark:bg-gray-800"
+        className={cx(
+          'flex items-center rounded-full bg-white pr-1.5 shadow-sm dark:bg-gray-800',
+          variant === 'hero'
+            ? 'h-12 border border-brand-200 pl-4 sm:h-14 sm:pl-5 dark:border-gray-700'
+            : 'h-11 border-2 border-brand-500 pl-4',
+        )}
       >
-        <Search className="h-4 w-4 shrink-0 text-gray-400" />
+        <Search className={cx('shrink-0 text-gray-400', variant === 'hero' ? 'h-5 w-5' : 'h-4 w-4')} />
         <input
           autoFocus={autoFocus}
           value={query}
           onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder="Search products, brands and categories"
+          placeholder={placeholder}
           aria-label="Search products"
-          className="mx-2 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-gray-400 dark:text-white"
+          className={cx(
+            'mx-2.5 min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-gray-400 dark:text-white',
+            variant === 'hero' ? 'text-base' : 'text-sm',
+          )}
         />
         {query && <button type="button" onClick={() => { setQuery(''); setDebounced(''); }} aria-label="Clear search" className="p-1 text-gray-400 hover:text-gray-700"><X className="h-4 w-4" /></button>}
-        <button type="submit" className="h-8 rounded-full bg-brand-500 px-4 text-sm font-semibold text-white transition hover:bg-brand-600">Search</button>
+        <button
+          type="submit"
+          className={cx(
+            'rounded-full font-semibold text-white transition',
+            variant === 'hero'
+              ? 'h-9 bg-brand-500 px-4 text-sm hover:bg-brand-600 sm:h-10 sm:px-6'
+              : 'h-8 bg-brand-500 px-4 text-sm hover:bg-brand-600',
+          )}
+        >
+          Search
+        </button>
       </form>
       {open && debounced.length >= 2 && (
         <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-hover dark:border-gray-700 dark:bg-gray-900">

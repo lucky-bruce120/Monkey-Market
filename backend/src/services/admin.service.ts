@@ -1,4 +1,5 @@
 import { db } from '../db/store.js';
+import { ensureSellerProfile } from './seller.service.js';
 import { badRequest, forbidden, notFound } from '../errors.js';
 import { meta, pagination } from '../utils/http.js';
 
@@ -67,6 +68,7 @@ export async function updateUser(id: string, input: any, adminId: string, ip?: s
   const data: any = {};
   for (const key of allowed) if (key in input) data[key] = input[key];
   const updated = await db.update('User', { id }, data);
+  if (data.role === 'SELLER') await ensureSellerProfile(id);
   await audit(adminId, 'UPDATE_USER', 'User', id, data, ip);
   const { passwordHash: _p, verificationToken: _v, passwordResetToken: _r, ...safe } = updated;
   return safe;

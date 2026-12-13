@@ -41,10 +41,12 @@ catalogRoutes.get('/categories/:slug', optionalAuth, validate(productQuerySchema
 }));
 catalogRoutes.get('/brands', asyncHandler(async (_req, res) => ok(res, await catalog.listBrands())));
 catalogRoutes.get('/search/suggestions', asyncHandler(async (req, res) => ok(res, await catalog.searchSuggestions(String(req.query.q ?? '')))));
+catalogRoutes.get('/stores', asyncHandler(async (req, res) => ok(res, await catalog.listStores(Number(req.query.limit) || 8))));
 catalogRoutes.get('/stores/:slug', optionalAuth, validate(productQuerySchema, 'query'), asyncHandler(async (req, res) => {
   const result = await catalog.getStorefront(String(req.params.slug), req.query);
   return paged(res, { products: result.products, store: result.store, reviews: result.reviews }, result.meta);
 }));
+catalogRoutes.get('/collections/selling-fast', asyncHandler(async (req, res) => ok(res, await catalog.listSellingFast(Number(req.query.limit) || 6))));
 catalogRoutes.get('/collections/flash-deals', validate(productQuerySchema, 'query'), asyncHandler(async (req, res) => {
   const result = await catalog.listProducts({ ...req.query, flash: 'true' });
   return paged(res, result.products, result.meta);

@@ -46,7 +46,7 @@ export default function CartPage() {
       <EmptyState
         icon={<ShoppingCart className="h-10 w-10" />}
         title="Your cart is empty"
-        description="Discover products from verified sellers around the world and add something you love."
+        description="Add products to your cart to see them here."
         action={<Link to="/shop"><Button size="lg">Start shopping <ArrowRight className="h-4 w-4" /></Button></Link>}
       />
     </div>
@@ -55,7 +55,7 @@ export default function CartPage() {
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-bold sm:text-3xl">Shopping cart</h1><p className="mt-1 text-sm text-gray-500">{cart.itemCount} item(s) from {new Set(cart.lines.map((l) => l.sellerId)).size} seller(s)</p></div>
+        <div><h1 className="text-2xl font-bold sm:text-3xl">Shopping cart</h1><p className="mt-1 text-sm text-gray-500">{cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'} from {new Set(cart.lines.map((l) => l.sellerId)).size} {new Set(cart.lines.map((l) => l.sellerId)).size === 1 ? 'seller' : 'sellers'}</p></div>
         <Link to="/shop" className="text-sm font-semibold text-brand-600 hover:underline">Continue shopping →</Link>
       </div>
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">

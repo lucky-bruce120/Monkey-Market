@@ -19,6 +19,19 @@
   .prose-market { @apply leading-relaxed text-gray-600 dark:text-gray-300; }
 }
 
+@layer utilities {
+  .scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
+  .scrollbar-hide::-webkit-scrollbar { display: none; }
+  .marquee-mask {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee { animation: none !important; }
+}
+
 /* Thin, unobtrusive scrollbars for marketplace tables and carousels. */
 * { scrollbar-width: thin; scrollbar-color: #d1d5db transparent; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }

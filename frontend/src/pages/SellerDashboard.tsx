@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BadgeDollarSign, Boxes, CheckCircle2, ClipboardList, Megaphone, MessageSquare, Package, Plus, Settings, ShoppingBag, Star, Store, Trash2, Upload, Users, Wallet } from 'lucide-react';
-import { api, errorMessage } from '@/services/api';
+import { ApiError, api, errorMessage } from '@/services/api';
 import { useAuthStore } from '@/store/auth';
 import { useUIStore } from '@/store/ui';
 import { useMoney } from '@/hooks/useMoney';
@@ -29,11 +29,32 @@ const nav = [
 export function SellerLayout() {
   const { user } = useAuthStore();
   const dashboard = useQuery({ queryKey: ['seller-dashboard'], queryFn: async () => (await api.get<SellerDashboard>('/seller/dashboard')).data });
+  const sellerMissing = dashboard.error instanceof ApiError && dashboard.error.status === 403;
+  if (dashboard.isLoading) return <div className="flex min-h-[50vh] items-center justify-center"><Spinner /></div>;
+  if (dashboard.isError || !dashboard.data) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16">
+        <Card className="p-8 text-center">
+          <Store className="mx-auto h-10 w-10 text-brand-500" />
+          <h1 className="mt-4 text-2xl font-bold text-ink dark:text-white">{sellerMissing ? 'Seller profile not set up' : 'Could not load your seller dashboard'}</h1>
+          <p className="mt-2 text-sm text-gray-500">
+            {sellerMissing
+              ? 'Your account has seller access, but no store profile yet. Reload the page to finish setup, or contact support if this keeps happening.'
+              : errorMessage(dashboard.error)}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button onClick={() => void dashboard.refetch()} loading={dashboard.isFetching}>Try again</Button>
+            {sellerMissing && <Link to="/contact"><Button variant="outline">Contact support</Button></Link>}
+          </div>
+        </Card>
+      </div>
+    );
+  }
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1400px] px-4 py-8 sm:px-6">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-500">Seller account · Seller center</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand-500">Seller account</p>
           <h1 className="text-2xl font-bold text-ink dark:text-white sm:text-3xl">{dashboard.data?.seller.store?.name ?? 'My store'}</h1>
           <p className="mt-1 text-sm text-gray-500">{user?.email} · {dashboard.data?.seller.status === 'ACTIVE' ? 'Store live' : 'Verification pending'}</p>
         </div>
@@ -195,7 +216,7 @@ export function SellerProducts() {
   });
   return (
     <div className="space-y-6">
-      <SectionHeading title={t('products', 'Products')} subtitle="Create, edit and publish your catalogue." action={<Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" />{t('newProduct', 'New product')}</Button>} />
+      <SectionHeading title={t('products', 'Products')} subtitle="Create, edit and publish products." action={<Button onClick={() => setEditing('new')}><Plus className="h-4 w-4" />{t('newProduct', 'New product')}</Button>} />
       {editing && <Card className="p-6"><h2 className="mb-4 text-lg font-bold">{editing === 'new' ? t('newProduct', 'New product') : `Edit ${editing.name}`}</h2><ProductForm product={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} /></Card>}
       <Card className="overflow-hidden">
         {products.isLoading ? <Spinner /> : products.isError ? <ErrorState message={errorMessage(products.error)} /> : !products.data?.items.length ? <EmptyState title="No products yet" description="Add your first product to start selling." icon={<Package className="h-10 w-10" />} /> : (
@@ -258,7 +279,7 @@ export function SellerOrders() {
   });
   return (
     <div className="space-y-6">
-      <SectionHeading title="Orders" subtitle="Fulfil orders and update shipment progress." action={<Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>{['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((s) => <option key={s} value={s}>{titleCase(s)}</option>)}</Select>} />
+      <SectionHeading title="Orders" subtitle="Fulfill orders and update shipments." action={<Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>{['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'].map((s) => <option key={s} value={s}>{titleCase(s)}</option>)}</Select>} />
       <Card className="space-y-4 p-4">
         {orders.isLoading && <Spinner />}
         {orders.isError && <ErrorState message={errorMessage(orders.error)} />}
@@ -313,7 +334,7 @@ export function SellerPromotions() {
   const remove = useMutation({ mutationFn: (id: string) => api.delete(`/seller/promotions/${id}`), onSuccess: () => queryClient.invalidateQueries({ queryKey: ['seller-promotions'] }) });
   return (
     <div className="space-y-6">
-      <SectionHeading title="Promotions" subtitle="Launch time-limited campaigns for your store." />
+      <SectionHeading title="Promotions" subtitle="Create time-limited promotions." />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6"><form onSubmit={(e: FormEvent) => { e.preventDefault(); create.mutate(); }} className="space-y-4"><Input label="Campaign name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} /><Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} /><Input label="Starts at" type="datetime-local" value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} required /><Input label="Ends at" type="datetime-local" value={form.endsAt} onChange={(e) => setForm({ ...form, endsAt: e.target.value })} required /><Button type="submit" loading={create.isPending}>Create promotion</Button></form></Card>
         <Card className="p-6"><h2 className="font-semibold">Active & upcoming</h2><div className="mt-4 space-y-3">{promotions.data?.length ? promotions.data.map((promo) => <div key={promo.id} className="flex items-start justify-between rounded-lg border border-gray-100 p-3 dark:border-gray-800"><div><p className="font-semibold">{promo.name}</p><p className="text-xs text-gray-400">{date(promo.startsAt)} → {date(promo.endsAt)}</p></div><div className="flex gap-2"><Badge tone={promo.isActive ? 'green' : 'gray'}>{promo.isActive ? 'Active' : 'Inactive'}</Badge><Button size="sm" variant="ghost" className="text-red-600" onClick={() => remove.mutate(promo.id)}><Trash2 className="h-4 w-4" /></Button></div></div>) : <p className="text-sm text-gray-500">No promotions yet.</p>}</div></Card>
@@ -355,7 +376,7 @@ export function SellerTransactions() {
   const transactions = useQuery({ queryKey: ['seller-transactions'], queryFn: async () => (await api.get<{ sales: any[]; payouts: any[] }>('/seller/transactions')).data });
   const rows = [...(transactions.data?.sales ?? []), ...(transactions.data?.payouts ?? [])].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   return (
-    <div className="space-y-6"><SectionHeading title="Transactions" subtitle="Every sale and payout in one ledger." />
+    <div className="space-y-6"><SectionHeading title="Transactions" subtitle="Sales and payouts." />
       {rows.length ? <><ResponsiveRecordCards records={rows.map((row) => ({ id: `${row.type}-${row.id}`, title: <Badge tone={row.type === 'SALE' ? 'green' : 'blue'}>{row.type}</Badge>, subtitle: row.orderNumber ?? row.reference ?? '—', fields: [{ label: 'Date', value: dateTime(row.date) }, { label: 'Status', value: row.status ? titleCase(row.status) : '—' }, { label: 'Amount', value: formatMoney(row.amount) }] }))} /><Card className="hidden min-w-0 overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/60"><tr><th className="p-4">Type</th><th>Reference</th><th>Date</th><th>Status</th><th className="text-right">Amount</th></tr></thead><tbody className="divide-y divide-gray-100 dark:divide-gray-800">{rows.map((row) => <tr key={`${row.type}-${row.id}`}><td className="p-4"><Badge tone={row.type === 'SALE' ? 'green' : 'blue'}>{row.type}</Badge></td><td>{row.orderNumber ?? row.reference ?? '—'}</td><td>{dateTime(row.date)}</td><td>{row.status ? titleCase(row.status) : '—'}</td><td className="text-right font-semibold">{formatMoney(row.amount)}</td></tr>)}</tbody></table></Card></> : <Spinner />}
     </div>
   );
@@ -376,7 +397,7 @@ export function SellerStoreSettings() {
     onError: (error) => toast(errorMessage(error), 'error'),
   });
   return (
-    <div className="space-y-6"><SectionHeading title="Store settings" subtitle="Customise how your storefront looks." />
+    <div className="space-y-6"><SectionHeading title="Store settings" subtitle="Customize how your storefront looks." />
       <Card className="p-6"><form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }} className="grid gap-4 sm:grid-cols-2"><Input label="Store name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} /><Input label="Location" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /><Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} className="sm:col-span-2" /><Input label="Logo URL" type="url" value={form.logoUrl} onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} /><Input label="Banner URL" type="url" value={form.bannerUrl} onChange={(e) => setForm({ ...form, bannerUrl: e.target.value })} /><Select label="Country" value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })}>{['RW', 'US', 'GB', 'DE', 'FR', 'GH', 'NG', 'KE', 'IN', 'BR', 'CA', 'AU'].map((c) => <option key={c}>{c}</option>)}</Select><div className="sm:col-span-2"><Button type="submit" loading={save.isPending}><CheckCircle2 className="h-4 w-4" />Save store settings</Button></div></form></Card>
     </div>
   );

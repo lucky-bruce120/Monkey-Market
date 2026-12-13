@@ -74,9 +74,9 @@ export function NotFoundPage() {
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
       <Compass className="h-16 w-16 text-brand-500" />
-      <p className="mt-6 text-sm font-bold uppercase tracking-[0.2em] text-brand-500">404 · Lost in the jungle</p>
-      <h1 className="mt-3 text-4xl font-bold text-ink dark:text-white">This page wandered off</h1>
-      <p className="mt-3 text-gray-500">The link may be broken or the page may have moved. Let's get you back to the marketplace.</p>
+      <p className="mt-6 text-sm font-bold uppercase tracking-[0.2em] text-brand-500">404</p>
+      <h1 className="mt-3 text-4xl font-bold text-ink dark:text-white">Page not found</h1>
+      <p className="mt-3 text-gray-500">The link may be broken or the page may have moved.</p>
       <div className="mt-8 flex gap-3"><Link to="/"><Button>Back home</Button></Link><Link to="/shop"><Button variant="outline">Browse products</Button></Link></div>
     </div>
   );

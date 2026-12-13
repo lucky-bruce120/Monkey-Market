@@ -17,7 +17,7 @@ import { Badge, Button, Input, Price, Rating, Skeleton, Textarea, cx } from '@/c
 import type { Review } from '@/types';
 import { date, number, titleCase } from '@/utils/format';
 
-const reviewSchema = z.object({ rating: z.number().min(1).max(5), title: z.string().max(120).optional(), body: z.string().min(10, 'Tell us a little more (at least 10 characters)') });
+const reviewSchema = z.object({ rating: z.number().min(1).max(5), title: z.string().max(120).optional(), body: z.string().min(10, 'Write at least 10 characters') });
 type ReviewForm = z.infer<typeof reviewSchema>;
 
 export default function ProductDetail() {
@@ -43,7 +43,7 @@ export default function ProductDetail() {
 
   const addToCart = useMutation({
     mutationFn: () => api.post('/cart/items', { productId: data!.product.id, variantId, quantity, guestId: getGuestId() }),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['cart'] }); toast(`${quantity} item(s) added to cart`); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['cart'] }); toast(quantity === 1 ? 'Added to cart' : `${quantity} items added to cart`); },
     onError: (error) => toast(errorMessage(error), 'error'),
   });
 
@@ -64,13 +64,13 @@ export default function ProductDetail() {
   const reviewForm = useForm<ReviewForm>({ resolver: zodResolver(reviewSchema), defaultValues: { rating: 5, body: '' } });
   const submitReview = useMutation({
     mutationFn: (values: ReviewForm) => api.post(`/catalog/products/${data!.product.id}/reviews`, values),
-    onSuccess: () => { toast('Thanks for your review!'); reviewForm.reset({ rating: 5, body: '' }); void refetch(); },
+    onSuccess: () => { toast('Review posted.'); reviewForm.reset({ rating: 5, body: '' }); void refetch(); },
     onError: (error) => toast(errorMessage(error), 'error'),
   });
 
   const helpful = useMutation({
     mutationFn: (reviewId: string) => api.post(`/catalog/reviews/${reviewId}/helpful`),
-    onSuccess: () => { toast('Thanks for the feedback', 'info'); void refetch(); },
+    onSuccess: () => { toast('Marked as helpful.', 'info'); void refetch(); },
     onError: (error) => toast(errorMessage(error), 'error'),
   });
 
@@ -142,7 +142,7 @@ export default function ProductDetail() {
           </div>
           <div className="mt-5 rounded-2xl border border-gray-100 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
             <Price price={unitPrice} original={product.discountPrice} format={formatMoney} className="text-3xl" />
-            <p className="mt-1 text-xs text-gray-400">Price includes all applicable taxes shown at checkout</p>
+            <p className="mt-1 text-xs text-gray-400">Taxes shown at checkout.</p>
             {product.isFlashDeal && product.flashEnd && <div className="mt-3 flex items-center gap-3 rounded-xl bg-ink px-4 py-2 text-white"><span className="text-xs font-semibold">Deal ends in</span><Countdown until={product.flashEnd} compact /></div>}
             <div className="mt-5 space-y-4">
               {product.variants?.length ? (
@@ -222,9 +222,9 @@ export default function ProductDetail() {
                       {review.title && <h4 className="mt-2 font-semibold">{review.title}</h4>}
                       <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">{review.body}</p>
                       {review.sellerResponse && <p className="mt-3 rounded-lg bg-brand-50 p-3 text-sm text-brand-800 dark:bg-brand-950/30 dark:text-brand-200"><strong>Seller response:</strong> {review.sellerResponse}</p>}
-                      <button onClick={() => user ? helpful.mutate(review.id) : navigate('/login')} className="mt-3 text-xs text-gray-500 hover:text-brand-600">👍 Helpful ({review.helpfulCount})</button>
+                      <button onClick={() => user ? helpful.mutate(review.id) : navigate('/login')} className="mt-3 text-xs text-gray-500 hover:text-brand-600">Helpful ({review.helpfulCount})</button>
                     </div>
-                  )) : <p className="text-sm text-gray-500">No reviews yet. Be the first to share your experience.</p>}
+                  )) : <p className="text-sm text-gray-500">No reviews yet.</p>}
                 </div>
               </div>
               <div className="rounded-xl bg-gray-50 p-5 dark:bg-gray-800">

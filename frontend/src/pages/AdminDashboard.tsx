@@ -28,7 +28,7 @@ const nav = [
 export function AdminLayout() {
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1400px] px-4 py-8 sm:px-6">
-      <div className="mb-6"><p className="text-xs font-semibold uppercase tracking-widest text-brand-500">Administration</p><h1 className="text-2xl font-bold text-ink dark:text-white sm:text-3xl">Marketplace control center</h1><p className="mt-1 text-sm text-gray-500">Moderation, finance, configuration and security audit trail.</p></div>
+      <div className="mb-6"><p className="text-xs font-semibold uppercase tracking-widest text-brand-500">Administration</p><h1 className="text-2xl font-bold text-ink dark:text-white sm:text-3xl">Marketplace control center</h1><p className="mt-1 text-sm text-gray-500">Moderation, finance, settings and audit logs.</p></div>
       <div className="grid w-full min-w-0 gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside className="w-full min-w-0 lg:sticky lg:top-32 lg:self-start">
           <nav className="grid w-full min-w-0 max-w-full grid-cols-2 gap-1 rounded-xl border border-gray-100 bg-white p-2 shadow-card sm:grid-cols-3 lg:flex lg:flex-col dark:border-gray-800 dark:bg-gray-900" aria-label="Admin navigation">
@@ -54,7 +54,7 @@ export function AdminOverview() {
         <StatCard label="Gross revenue" value={formatMoney(stats.revenue ?? 0)} hint={`${stats.commission ?? 0} commission`} icon={<Wallet className="h-5 w-5" />} />
         <StatCard label="Orders" value={stats.orders ?? 0} hint={`${stats.pendingOrders ?? 0} need attention`} icon={<ClipboardList className="h-5 w-5" />} tone="blue" />
         <StatCard label="Customers" value={stats.customers ?? 0} hint={`${stats.sellers ?? 0} sellers`} icon={<Users className="h-5 w-5" />} tone="purple" />
-        <StatCard label="Catalogue" value={stats.products ?? 0} hint={`${stats.activeCoupons ?? 0} active coupons`} icon={<Package className="h-5 w-5" />} tone="green" />
+        <StatCard label="Catalog" value={stats.products ?? 0} hint={`${stats.activeCoupons ?? 0} active coupons`} icon={<Package className="h-5 w-5" />} tone="green" />
       </div>
       {(stats.pendingSellers ?? 0) > 0 && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200"><strong>{stats.pendingSellers}</strong> seller applications are waiting for review. <Link to="/admin/sellers" className="font-semibold underline">Review now →</Link></div>}
       <div className="grid gap-6 lg:grid-cols-2">
@@ -186,7 +186,7 @@ export function AdminCategories() {
   const remove = useMutation({ mutationFn: (id: string) => api.delete(`/admin/categories/${id}`), onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin-categories'] }); toast('Category deleted'); }, onError: (error) => toast(errorMessage(error), 'error') });
   return (
     <div className="space-y-6">
-      <SectionHeading title="Categories" subtitle="Organise the marketplace catalogue." />
+      <SectionHeading title="Categories" subtitle="Create and edit product categories." />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6"><h2 className="font-semibold">{editId ? 'Edit category' : 'New category'}</h2><form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }} className="mt-4 space-y-4"><Input label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} /><Input label="Slug" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} pattern="[a-z0-9\-]+" required /><Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} /><Input label="Image URL" value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} /><Input label="Icon" value={form.icon} onChange={(e) => setForm({ ...form, icon: e.target.value })} /><div className="flex gap-2"><Button type="submit" loading={save.isPending}>{editId ? 'Save changes' : 'Create category'}</Button>{editId && <Button type="button" variant="ghost" onClick={() => setEditId(null)}>Cancel</Button>}</div></form></Card>
         <Card className="p-6"><h2 className="font-semibold">All categories</h2><div className="mt-4 space-y-2">{categories.data?.map((category) => <div key={category.id} className="flex items-center justify-between rounded-lg border border-gray-100 p-3 dark:border-gray-800"><div><p className="font-medium">{category.name}</p><p className="text-xs text-gray-400">/{category.slug}</p></div><div className="flex gap-1"><Button size="sm" variant="ghost" onClick={() => { setEditId(category.id); setForm({ name: category.name, slug: category.slug, description: '', imageUrl: category.imageUrl ?? '', icon: category.icon ?? '' }); }}>Edit</Button><Button size="sm" variant="ghost" className="text-red-600" onClick={() => remove.mutate(category.id)}><Trash2 className="h-4 w-4" /></Button></div></div>)}</div></Card>
@@ -206,7 +206,7 @@ export function AdminBrands() {
     onError: (error) => toast(errorMessage(error), 'error'),
   });
   return (
-    <div className="space-y-6"><SectionHeading title="Brands" subtitle="Maintain trusted product brands." />
+    <div className="space-y-6"><SectionHeading title="Brands" subtitle="Manage product brands." />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6"><form onSubmit={(e: FormEvent) => { e.preventDefault(); create.mutate(); }} className="space-y-4"><Input label="Brand name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} /><Input label="Slug" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} pattern="[a-z0-9\-]+" required /><Input label="Logo URL" value={form.logoUrl} onChange={(e) => setForm({ ...form, logoUrl: e.target.value })} /><Button type="submit" loading={create.isPending}><Plus className="h-4 w-4" />Add brand</Button></form></Card>
         <Card className="p-6"><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{brands.data?.map((brand) => <div key={brand.id} className="rounded-lg border border-gray-100 p-3 text-center text-sm dark:border-gray-800"><p className="font-semibold">{brand.name}</p><p className="text-xs text-gray-400">/{brand.slug}</p></div>)}</div></Card>
@@ -249,7 +249,7 @@ export function AdminPromotions() {
   });
   const remove = useMutation({ mutationFn: (id: string) => api.delete(`/admin/promotions/${id}`), onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-promotions'] }) });
   return (
-    <div className="space-y-6"><SectionHeading title="Site promotions" subtitle="Campaigns visible across the marketplace." />
+    <div className="space-y-6"><SectionHeading title="Site promotions" subtitle="Promotions shown across the site." />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6"><form onSubmit={(e: FormEvent) => { e.preventDefault(); create.mutate(); }} className="space-y-4"><Input label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} /><Textarea label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} /><Input label="Starts" type="datetime-local" value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} required /><Input label="Ends" type="datetime-local" value={form.endsAt} onChange={(e) => setForm({ ...form, endsAt: e.target.value })} required /><Button type="submit" loading={create.isPending}>Create campaign</Button></form></Card>
         <Card className="p-6">{promotions.data?.length ? promotions.data.map((promo) => <div key={promo.id} className="flex items-start justify-between rounded-lg border border-gray-100 p-3 dark:border-gray-800"><div><p className="font-semibold">{promo.name}</p><p className="text-xs text-gray-400">{date(promo.startsAt)} → {date(promo.endsAt)}</p></div><Button size="sm" variant="ghost" className="text-red-600" onClick={() => remove.mutate(promo.id)}><Trash2 className="h-4 w-4" /></Button></div>) : <p className="text-sm text-gray-500">No campaigns yet.</p>}</Card>
@@ -285,7 +285,7 @@ export function AdminReports() {
   if (reports.isError) return <ErrorState message={errorMessage(reports.error)} />;
   const data = reports.data;
   return (
-    <div className="space-y-6"><SectionHeading title="Reports" subtitle="Marketplace performance at a glance." />
+    <div className="space-y-6"><SectionHeading title="Reports" subtitle="Sales, orders and top products." />
       <div className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4"><StatCard label="Total revenue" value={formatMoney(data.summary.revenue)} icon={<Wallet className="h-5 w-5" />} /><StatCard label="Orders" value={data.summary.orders} icon={<ClipboardList className="h-5 w-5" />} tone="blue" /><StatCard label="Average order" value={formatMoney(data.summary.averageOrderValue)} icon={<BadgeDollarSign className="h-5 w-5" />} tone="green" /></div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="p-6"><h2 className="font-semibold">Revenue by country</h2><div className="mt-4 space-y-3">{data.byCountry.map((row: any) => <div key={row.country} className="flex items-center justify-between text-sm"><span>{row.country}</span><span className="font-semibold">{formatMoney(row.revenue)} · {row.orders} orders</span></div>)}{!data.byCountry.length && <p className="text-sm text-gray-500">No data yet.</p>}</div></Card>
@@ -303,7 +303,7 @@ export function AdminLogs() {
     queryFn: async () => { const response = await api.get<any[]>('/admin/logs?page=' + page); return { items: response.data, meta: response.meta as PaginationMeta }; },
   });
   return (
-    <div className="space-y-6"><SectionHeading title="Audit logs" subtitle="Immutable record of administrative actions." />
+    <div className="space-y-6"><SectionHeading title="Audit logs" subtitle="Record of admin actions." />
       {logs.isLoading ? <Card><Spinner /></Card> : <>
         <ResponsiveRecordCards records={(logs.data?.items ?? []).map((log) => ({ id: log.id, title: <Badge tone="blue">{log.action}</Badge>, fields: [{ label: 'Entity', value: `${log.entity} ${log.entityId?.slice(0, 8) ?? ''}` }, { label: 'Admin', value: log.admin?.email ?? log.adminId?.slice(0, 8) ?? 'System' }, { label: 'IP', value: log.ipAddress ?? '—' }, { label: 'When', value: dateTime(log.createdAt) }] }))} />
         <Card className="hidden min-w-0 overflow-x-auto md:block"><table className="w-full text-left text-sm"><thead className="bg-gray-50 text-xs uppercase text-gray-500 dark:bg-gray-800/60"><tr><th className="p-4">Action</th><th>Entity</th><th>Admin</th><th>IP</th><th>When</th></tr></thead><tbody className="divide-y divide-gray-100 dark:divide-gray-800">{logs.data?.items.map((log) => <tr key={log.id}><td className="p-4"><Badge tone="blue">{log.action}</Badge></td><td>{log.entity} {log.entityId?.slice(0, 8)}</td><td>{log.admin?.email ?? log.adminId?.slice(0, 8) ?? 'System'}</td><td className="font-mono text-xs">{log.ipAddress ?? '—'}</td><td>{dateTime(log.createdAt)}</td></tr>)}</tbody></table></Card>
@@ -328,7 +328,7 @@ export function AdminSettings() {
   });
   const keys = Array.from(new Set(['platformCommissionRate', 'taxRate', 'shippingBaseFee', 'supportEmail', ...Object.keys(form)]));
   return (
-    <div className="space-y-6"><SectionHeading title="Marketplace settings" subtitle="Values here are used by checkout, sellers and support." />
+    <div className="space-y-6"><SectionHeading title="Marketplace settings" subtitle="Settings used by checkout, sellers and support." />
       <Card className="p-6"><form onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }} className="grid gap-4 sm:grid-cols-2">{keys.map((key) => <Input key={key} label={key.replace(/([A-Z])/g, ' $1')} value={form[key] ?? ''} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />)}<div className="sm:col-span-2"><Button type="submit" loading={save.isPending}><ShieldCheck className="h-4 w-4" />Save settings</Button></div></form></Card>
     </div>
   );

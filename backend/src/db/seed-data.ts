@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 const now = Date.now();
 const iso = (offsetDays = 0) => new Date(now + offsetDays * 86_400_000).toISOString();
 const img = (seed: string) => `https://picsum.photos/seed/${seed}/900/900`;
+const catImg = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=640&h=640&q=75`;
 
 /** Realistic development fixtures only. Never imported by production seeding. */
 export function buildSeedData(): Record<string, any[]> {
@@ -32,14 +33,14 @@ export function buildSeedData(): Record<string, any[]> {
   ].map((s) => ({ ...s, createdAt: iso(-55), updatedAt: iso(-2) }));
 
   const categories = [
-    { id: 'cat-electronics', name: 'Electronics', slug: 'electronics', icon: 'Laptop', description: 'Gadgets, audio, and smart devices', imageUrl: img('cat-electronics'), position: 1 },
-    { id: 'cat-fashion', name: 'Fashion', slug: 'fashion', icon: 'Shirt', description: 'Clothing, bags and accessories', imageUrl: img('cat-fashion'), position: 2 },
-    { id: 'cat-home', name: 'Home & Living', slug: 'home-living', icon: 'House', description: 'Furniture, decor and kitchen', imageUrl: img('cat-home'), position: 3 },
-    { id: 'cat-beauty', name: 'Beauty', slug: 'beauty', icon: 'Sparkles', description: 'Skincare, haircare and fragrances', imageUrl: img('cat-beauty'), position: 4 },
-    { id: 'cat-sports', name: 'Sports & Outdoors', slug: 'sports-outdoors', icon: 'Dumbbell', description: 'Fitness and adventure gear', imageUrl: img('cat-sports'), position: 5 },
-    { id: 'cat-books', name: 'Books', slug: 'books', icon: 'BookOpen', description: 'Printed and digital books', imageUrl: img('cat-books'), position: 6 },
-    { id: 'cat-toys', name: 'Toys & Games', slug: 'toys-games', icon: 'Gamepad2', description: 'Toys for all ages', imageUrl: img('cat-toys'), position: 7 },
-    { id: 'cat-audio', name: 'Audio', slug: 'audio', icon: 'Headphones', description: 'Headphones and speakers', imageUrl: img('cat-audio'), position: 8, parentId: 'cat-electronics' },
+    { id: 'cat-electronics', name: 'Electronics', slug: 'electronics', icon: 'Laptop', description: 'Gadgets, audio, and smart devices', imageUrl: catImg('photo-1498049794561-7780e7231661'), position: 1 },
+    { id: 'cat-fashion', name: 'Fashion', slug: 'fashion', icon: 'Shirt', description: 'Clothing, bags and accessories', imageUrl: catImg('photo-1445205170230-053b83016050'), position: 2 },
+    { id: 'cat-home', name: 'Home & Living', slug: 'home-living', icon: 'House', description: 'Furniture, decor and kitchen', imageUrl: catImg('photo-1555041469-a586c61ea9bc'), position: 3 },
+    { id: 'cat-beauty', name: 'Beauty', slug: 'beauty', icon: 'Sparkles', description: 'Skincare, haircare and fragrances', imageUrl: catImg('photo-1596462502278-27bfdc403348'), position: 4 },
+    { id: 'cat-sports', name: 'Sports & Outdoors', slug: 'sports-outdoors', icon: 'Dumbbell', description: 'Fitness and adventure gear', imageUrl: catImg('photo-1517836357463-d25dfeac3438'), position: 5 },
+    { id: 'cat-books', name: 'Books', slug: 'books', icon: 'BookOpen', description: 'Printed and digital books', imageUrl: catImg('photo-1495446815901-a7297e633e8d'), position: 6 },
+    { id: 'cat-toys', name: 'Toys & Games', slug: 'toys-games', icon: 'Gamepad2', description: 'Toys for all ages', imageUrl: catImg('photo-1558060370-d644479cb6f7'), position: 7 },
+    { id: 'cat-audio', name: 'Audio', slug: 'audio', icon: 'Headphones', description: 'Headphones and speakers', imageUrl: catImg('photo-1505740420928-5e560c06d30e'), position: 8, parentId: 'cat-electronics' },
   ].map((c) => ({ ...c, isActive: true, createdAt: iso(-60), updatedAt: iso(-10) }));
 
   const brands = [

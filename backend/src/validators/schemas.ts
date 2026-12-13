@@ -11,7 +11,7 @@ export const registerSchema = z.object({
   lastName: name,
   phone: z.string().max(30).optional(),
   country: z.string().regex(/^[A-Z]{2}$/).default('RW'),
-  currency: z.literal('USD').default('USD'),
+  currency: z.string().regex(/^[A-Z]{3}$/, 'Use a 3-letter currency code').default('USD'),
   locale: z.string().min(2).max(5).default('en'),
   timezone: z.string().max(64).default('UTC'),
   guestId: z.string().optional(),

@@ -2,6 +2,69 @@ import { db } from '../db/store.js';
 import { badRequest, forbidden, notFound } from '../errors.js';
 import { meta, pagination } from '../utils/http.js';
 
+function slugify(value: string) {
+  return String(value)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 50);
+}
+
+export async function uniqueStoreSlug(storeName: string) {
+  const base = slugify(storeName) || 'store';
+  let slug = base;
+  let suffix = 2;
+  while (await db.findFirst('Store', { where: { slug } })) {
+    const tail = `-${suffix++}`;
+    slug = `${base.slice(0, 60 - tail.length)}${tail}`;
+  }
+  return slug;
+}
+
+const ensuringSellerProfiles = new Map<string, Promise<any>>();
+
+/** Repair or create the seller profile and store for an account whose role is
+ * SELLER. Admin role changes and older registrations could leave a seller
+ * account without its Seller/Store records, which made the dashboard 403. */
+export function ensureSellerProfile(userId: string) {
+  const pending = ensuringSellerProfiles.get(userId);
+  if (pending) return pending;
+  const task = (async () => {
+    const existing = await db.findFirst('Seller', { where: { userId }, include: { store: true } });
+    if (existing) return existing;
+
+    const user = await db.findFirst('User', { where: { id: userId }, include: { profile: true } });
+    if (!user) throw notFound('User not found.');
+
+    const profileName = user.profile ? `${user.profile.firstName} ${user.profile.lastName}`.trim() : '';
+    const businessName = profileName || String(user.email).split('@')[0] || 'Independent seller';
+    const storeName = /store$/i.test(businessName) ? businessName : `${businessName} Store`;
+    const seller = await db.create('Seller', {
+      userId,
+      businessName,
+      taxId: null,
+      status: 'PENDING',
+      commissionRate: 10,
+      verifiedAt: null,
+    });
+    const store = await db.create('Store', {
+      sellerId: seller.id,
+      name: storeName,
+      slug: await uniqueStoreSlug(storeName),
+      description: '',
+      logoUrl: null,
+      bannerUrl: null,
+      location: user.profile?.country ?? null,
+      country: user.profile?.country ?? 'RW',
+    });
+    return { ...seller, store };
+  })();
+  ensuringSellerProfiles.set(userId, task);
+  return task.finally(() => ensuringSellerProfiles.delete(userId));
+}
+
 export async function getSellerForUser(userId: string) {
   const seller = await db.findFirst('Seller', { where: { userId }, include: { store: true, user: { include: { profile: true } } } });
   if (!seller) throw forbidden('Create a seller account to access the seller dashboard.');

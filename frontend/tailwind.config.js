@@ -22,10 +22,12 @@ export default {
       keyframes: {
         'fade-up': { '0%': { opacity: '0', transform: 'translateY(12px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
         shimmer: { '100%': { transform: 'translateX(100%)' } },
+        marquee: { '0%': { transform: 'translateX(-50%)' }, '100%': { transform: 'translateX(0)' } },
       },
       animation: {
         'fade-up': 'fade-up .4s ease-out both',
         shimmer: 'shimmer 1.5s infinite',
+        marquee: 'marquee 45s linear infinite',
       },
     },
   },

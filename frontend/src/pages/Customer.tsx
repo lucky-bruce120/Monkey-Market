@@ -69,7 +69,7 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageTitle title="My profile" subtitle="Customer account · Manage your personal information, security and delivery addresses." />
+      <PageTitle title="My profile" subtitle="Manage your details, password and delivery addresses." />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <Card className="p-6">
@@ -168,7 +168,7 @@ export function OrdersPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageTitle title="My orders" subtitle="Track purchases, view invoices and request support." action={<Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>{['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'].map((s) => <option key={s} value={s}>{titleCase(s)}</option>)}</Select>} />
+      <PageTitle title="My orders" subtitle="Track orders and view details." action={<Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>{['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'].map((s) => <option key={s} value={s}>{titleCase(s)}</option>)}</Select>} />
       {orders.isLoading ? <Spinner /> : orders.isError ? <ErrorState message={errorMessage(orders.error)} retry={() => void orders.refetch()} /> : !orders.data?.items.length ? (
         <EmptyState title="No orders yet" description="Your purchases will appear here." action={<Link to="/shop"><Button>Start shopping</Button></Link>} icon={<Package className="h-10 w-10" />} />
       ) : (
@@ -176,13 +176,13 @@ export function OrdersPage() {
           {orders.data.items.map((order) => (
             <Card key={order.id} className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-4 dark:border-gray-800">
-                <div><p className="font-semibold text-ink dark:text-white">Order {order.orderNumber}</p><p className="text-xs text-gray-400">Placed {dateTime(order.createdAt)} Â· {order.itemCount ?? order.items?.length ?? 0} items</p></div>
+                <div><p className="font-semibold text-ink dark:text-white">Order {order.orderNumber}</p><p className="text-xs text-gray-400">Placed {dateTime(order.createdAt)} · {order.itemCount ?? order.items?.length ?? 0} items</p></div>
                 <div className="flex items-center gap-2"><Badge tone={statusTone(order.paymentStatus)}>{titleCase(order.paymentStatus)}</Badge><Badge tone={statusTone(order.status)}>{titleCase(order.status)}</Badge></div>
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="flex flex-wrap items-center gap-3">
                   {order.items?.slice(0, 4).map((item) => <img key={item.id} src={item.imageUrl || '/placeholder-product.svg'} alt={item.nameSnapshot} className="h-12 w-12 rounded-lg border border-gray-100 object-cover dark:border-gray-800" />)}
-                  <div><p className="text-sm font-bold text-ink dark:text-white">{formatMoney(order.total)}</p><p className="text-xs text-gray-400">{order.currency} Â· {titleCase(order.deliveryMethod)}</p></div>
+                  <div><p className="text-sm font-bold text-ink dark:text-white">{formatMoney(order.total)}</p><p className="text-xs text-gray-400">{order.currency} · {titleCase(order.deliveryMethod)}</p></div>
                 </div>
                 <div className="flex gap-2">
                   <Link to={`/orders/${order.id}`}><Button variant="outline" size="sm">View details</Button></Link>
@@ -228,14 +228,14 @@ export function OrderDetailPage() {
               {current.items?.map((item) => (
                 <div key={item.id} className="flex gap-4 py-4 first:pt-0">
                   <img src={item.imageUrl || '/placeholder-product.svg'} alt={item.nameSnapshot} className="h-16 w-16 rounded-lg border border-gray-100 object-cover dark:border-gray-800" />
-                  <div className="flex-1"><p className="font-medium">{item.nameSnapshot}</p><p className="text-xs text-gray-400">SKU {item.sku} Â· Qty {item.quantity}</p></div>
+                  <div className="flex-1"><p className="font-medium">{item.nameSnapshot}</p><p className="text-xs text-gray-400">SKU {item.sku} · Qty {item.quantity}</p></div>
                   <p className="font-semibold">{formatMoney(item.lineTotal)}</p>
                 </div>
               ))}
             </div>
             <div className="mt-4 space-y-2 border-t border-gray-100 pt-4 text-sm dark:border-gray-800">
               <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{formatMoney(current.subtotal)}</span></div>
-              <div className="flex justify-between text-gray-500"><span>Discount</span><span>âˆ’{formatMoney(current.discount)}</span></div>
+              <div className="flex justify-between text-gray-500"><span>Discount</span><span>−{formatMoney(current.discount)}</span></div>
               <div className="flex justify-between text-gray-500"><span>Shipping</span><span>{formatMoney(current.shipping)}</span></div>
               <div className="flex justify-between text-gray-500"><span>Tax</span><span>{formatMoney(current.tax)}</span></div>
               <div className="flex justify-between text-base font-bold"><span>Total</span><span>{formatMoney(current.total)}</span></div>
@@ -244,7 +244,7 @@ export function OrderDetailPage() {
           <Card className="p-6">
             <h2 className="font-semibold">Payments & refunds</h2>
             <div className="mt-4 space-y-2 text-sm">
-              {current.payments?.map((payment) => <div key={payment.id} className="flex justify-between"><span className="text-gray-500">{payment.provider} Â· {payment.providerPaymentId ?? 'â€”'}</span><Badge tone={statusTone(payment.status)}>{titleCase(payment.status)}</Badge></div>)}
+              {current.payments?.map((payment) => <div key={payment.id} className="flex justify-between"><span className="text-gray-500">{payment.provider} · {payment.providerPaymentId ?? '—'}</span><Badge tone={statusTone(payment.status)}>{titleCase(payment.status)}</Badge></div>)}
               {current.refunds?.map((refundItem) => <div key={refundItem.id} className="flex justify-between"><span className="text-gray-500">Refund {formatMoney(refundItem.amount)}</span><Badge tone={statusTone(refundItem.status)}>{titleCase(refundItem.status)}</Badge></div>)}
               {!current.payments?.length && !current.refunds?.length && <p className="text-gray-500">No payment records yet.</p>}
             </div>
@@ -252,8 +252,8 @@ export function OrderDetailPage() {
           </Card>
         </div>
         <div className="space-y-6">
-          <Card className="p-6"><h2 className="font-semibold">Shipping address</h2><p className="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300">{current.shippingAddress.fullName}<br />{current.shippingAddress.line1}<br />{current.shippingAddress.city}, {current.shippingAddress.state ?? ''} {current.shippingAddress.postalCode}<br />{current.shippingAddress.country}<br />{current.shippingAddress.phone}</p><Link to={`/track-order/${current.id}`} className="mt-4 inline-flex text-sm font-semibold text-brand-600 hover:underline">Track shipment â†’</Link></Card>
-          <Card className="p-6"><h2 className="font-semibold">Order details</h2><div className="mt-3 space-y-2 text-sm"><div className="flex justify-between"><span className="text-gray-500">Payment</span><span>{titleCase(current.paymentMethod)}</span></div><div className="flex justify-between"><span className="text-gray-500">Delivery</span><span>{titleCase(current.deliveryMethod)}</span></div>{current.couponCode && <div className="flex justify-between"><span className="text-gray-500">Coupon</span><span>{current.couponCode}</span></div>}{current.notes && <p className="pt-2 text-gray-500">â€œ{current.notes}â€</p>}</div><Button variant="outline" size="sm" className="mt-4" onClick={() => navigate('/contact')}>Contact support</Button></Card>
+          <Card className="p-6"><h2 className="font-semibold">Shipping address</h2><p className="mt-3 text-sm leading-relaxed text-gray-600 dark:text-gray-300">{current.shippingAddress.fullName}<br />{current.shippingAddress.line1}<br />{current.shippingAddress.city}, {current.shippingAddress.state ?? ''} {current.shippingAddress.postalCode}<br />{current.shippingAddress.country}<br />{current.shippingAddress.phone}</p><Link to={`/track-order/${current.id}`} className="mt-4 inline-flex text-sm font-semibold text-brand-600 hover:underline">Track shipment →</Link></Card>
+          <Card className="p-6"><h2 className="font-semibold">Order details</h2><div className="mt-3 space-y-2 text-sm"><div className="flex justify-between"><span className="text-gray-500">Payment</span><span>{titleCase(current.paymentMethod)}</span></div><div className="flex justify-between"><span className="text-gray-500">Delivery</span><span>{titleCase(current.deliveryMethod)}</span></div>{current.couponCode && <div className="flex justify-between"><span className="text-gray-500">Coupon</span><span>{current.couponCode}</span></div>}{current.notes && <p className="pt-2 text-gray-500">“{current.notes}”</p>}</div><Button variant="outline" size="sm" className="mt-4" onClick={() => navigate('/contact')}>Contact support</Button></Card>
         </div>
       </div>
     </div>
@@ -268,7 +268,7 @@ export function TrackOrderPage() {
   const { order: current, steps, shipments } = tracking.data;
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <PageTitle title={`Tracking Â· ${current.orderNumber}`} subtitle="Follow your order from confirmation to delivery." />
+      <PageTitle title={`Tracking · ${current.orderNumber}`} subtitle="See where your order is." />
       <Card className="p-6">
         <ol className="relative ml-3 border-l-2 border-gray-100 dark:border-gray-800">
           {steps.map((step) => (
@@ -302,7 +302,7 @@ export function WishlistPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <PageTitle title="My wishlist" subtitle={`${items.length} saved ${items.length === 1 ? 'product' : 'products'}`} />
-      {isLoading ? <Spinner /> : isError ? <ErrorState message="Could not load your wishlist" retry={() => void refetch()} /> : !items.length ? (
+      {isLoading ? <Spinner /> : isError ? <ErrorState message="Could not load your wishlist. Please try again." retry={() => void refetch()} /> : !items.length ? (
         <EmptyState title="Your wishlist is empty" description="Tap the heart on a product to save it for later." action={<Link to="/shop"><Button>Browse products</Button></Link>} icon={<Heart className="h-10 w-10" />} />
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">

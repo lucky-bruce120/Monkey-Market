@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/services/api';
-import type { Cart, Category, Notification, PaginationMeta, Product, Review, Store, WishlistItem } from '@/types';
+import type { Cart, Category, Notification, PaginationMeta, Product, Review, Store, StoreSummary, WishlistItem } from '@/types';
 
 export type ProductFilters = Record<string, string | number | undefined>;
 
@@ -14,6 +14,24 @@ export function useProducts(filters: ProductFilters = {}) {
       return { items: response.data, meta: response.meta as PaginationMeta };
     },
     refetchInterval: 20000,
+  });
+}
+
+/** Products ranked by units sold today, refreshed automatically. */
+export function useSellingFast(limit = 6) {
+  return useQuery({
+    queryKey: ['selling-fast', limit],
+    queryFn: async () => (await api.get<Product[]>(`/catalog/collections/selling-fast?limit=${limit}`)).data,
+    refetchInterval: 20000,
+  });
+}
+
+/** Best-selling and most-favorited storefronts. */
+export function useTopStores(limit = 8) {
+  return useQuery({
+    queryKey: ['top-stores', limit],
+    queryFn: async () => (await api.get<StoreSummary[]>(`/catalog/stores?limit=${limit}`)).data,
+    refetchInterval: 60000,
   });
 }
 

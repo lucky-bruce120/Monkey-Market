@@ -40,7 +40,7 @@ export function Logo({ compact = false, light = false, className = '' }: Props) 
             MONKEY<span className="text-brand-500">MARKET</span>
           </span>
           <span className={`block text-[9px] font-semibold uppercase tracking-[0.22em] ${light ? 'text-orange-200' : 'text-gray-500 dark:text-gray-400'}`}>
-            Shop Smart. Trade Global.
+            The global marketplace
           </span>
         </span>
       )}

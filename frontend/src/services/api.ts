@@ -155,5 +155,5 @@ export function errorMessage(error: unknown): string {
     }
     return error.message;
   }
-  return 'Something went wrong. Please try again.';
+  return 'Could not complete the request. Please try again.';
 }

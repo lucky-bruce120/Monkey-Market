@@ -5,6 +5,7 @@ import { db } from '../db/store.js';
 import { badRequest, conflict, forbidden, notFound, unauthorized } from '../errors.js';
 import { comparePassword, generateVerificationToken, hashPassword, hashToken, signAccess, signRefresh, verifyRefresh, type AccessPayload } from '../utils/security.js';
 import { sendPasswordReset, sendSellerPending, sendVerification, sendVerificationCode } from './email.js';
+import { ensureSellerProfile, uniqueStoreSlug } from './seller.service.js';
 
 const REFRESH_MS = env.refreshTtlDays * 86_400_000;
 
@@ -90,13 +91,7 @@ export async function registerCustomer(input: any, req?: Request) {
 }
 
 export async function registerSeller(input: any, req?: Request) {
-  const baseSlug = String(input.storeName).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'store';
-  let slug = baseSlug;
-  let suffix = 2;
-  while (await db.findFirst('Store', { where: { slug } })) {
-    const tail = `-${suffix++}`;
-    slug = `${baseSlug.slice(0, 60 - tail.length)}${tail}`;
-  }
+  const slug = await uniqueStoreSlug(input.storeName);
   const { user, verificationToken } = await createBaseUser(input, 'SELLER');
   const seller = await db.create('Seller', {
     userId: user.id,
@@ -125,6 +120,7 @@ export async function login(input: any, req?: Request) {
   const user = await db.findFirst('User', { where: { email: input.email.toLowerCase() }, include: { profile: true } });
   if (!user || !(await comparePassword(input.password, user.passwordHash))) throw unauthorized('Incorrect email or password.');
   if (user.status === 'SUSPENDED') throw forbidden('This account has been suspended. Contact support.');
+  if (user.role === 'SELLER') await ensureSellerProfile(user.id);
   const cart = await db.findFirst('Cart', { where: { userId: user.id } });
   await mergeGuestCart(input.guestId, user.id, cart?.id);
   return issueTokens(user, req);
@@ -150,11 +146,18 @@ export async function logoutAll(userId: string) {
 }
 
 export async function getMe(userId: string) {
-  const user = await db.findFirst('User', {
+  let user = await db.findFirst('User', {
     where: { id: userId },
     include: { profile: true, seller: { include: { store: true } } },
   });
   if (!user) throw notFound('Account not found.');
+  if (user.role === 'SELLER' && !user.seller) {
+    await ensureSellerProfile(userId);
+    user = await db.findFirst('User', {
+      where: { id: userId },
+      include: { profile: true, seller: { include: { store: true } } },
+    });
+  }
   return { ...publicUser(user), profile: user.profile ?? null, seller: user.seller ?? null };
 }
 

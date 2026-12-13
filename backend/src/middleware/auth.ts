@@ -4,12 +4,18 @@ import type { AccessPayload, Role } from '../utils/security.js';
 import { verifyAccess } from '../utils/security.js';
 import { db } from '../db/store.js';
 
-export function authenticate(req: Request, _res: Response, next: NextFunction) {
+export async function authenticate(req: Request, _res: Response, next: NextFunction) {
   const header = req.get('authorization');
   const token = header?.startsWith('Bearer ') ? header.slice(7) : undefined;
   if (!token) return next(unauthorized('Please sign in to continue.'));
   try {
-    req.user = verifyAccess(token);
+    const payload = verifyAccess(token);
+    // Read the current role/status from storage so admin role changes take
+    // effect immediately instead of waiting for the access token to expire.
+    const user = await db.findFirst('User', { where: { id: payload.sub } });
+    if (!user) return next(unauthorized('Account not found.'));
+    if (user.status === 'SUSPENDED') return next(forbidden('This account has been suspended. Contact support.'));
+    req.user = { ...payload, email: user.email, role: user.role };
     req.rawToken = token;
     next();
   } catch (error) {

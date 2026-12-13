@@ -21,13 +21,16 @@ export interface Store {
   logoUrl?: string | null; bannerUrl?: string | null; location?: string | null; country?: string | null;
 }
 export interface Category { id: string; name: string; slug: string; imageUrl?: string | null; icon?: string | null; productCount?: number; parentId?: string | null }
+export interface StoreSummary extends Store {
+  productCount: number; soldCount: number; averageRating: number; favoriteCount: number; coverUrl?: string | null;
+}
 export interface Brand { id: string; name: string; slug: string; logoUrl?: string | null }
 export interface ProductImage { id: string; url: string; alt?: string | null; position: number }
 export interface Variant { id: string; name: string; sku: string; price?: number | null; stock: number; attributes: Record<string, unknown> }
 export interface Product {
   id: string; name: string; slug: string; description: string; sku: string;
   price: number; discountPrice?: number | null; displayPrice?: number; discountPercent?: number;
-  stock: number; status: string; averageRating: number; reviewCount: number; soldCount: number;
+  stock: number; status: string; averageRating: number; reviewCount: number; soldCount: number; soldToday?: number;
   isFeatured: boolean; isFlashDeal: boolean; country: string; currency: string;
   category?: Category | null; brand?: Brand | null; seller?: Seller | null;
   images?: ProductImage[]; imageUrl?: string | null; variants?: Variant[];

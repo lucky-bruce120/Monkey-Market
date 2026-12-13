@@ -208,7 +208,7 @@ export default function Checkout() {
             <SummaryRow label="Tax" value={formatMoney(cart.tax)} />
             <div className="border-t border-gray-100 pt-2 dark:border-gray-800"><SummaryRow label="Total" value={formatMoney(cart.total)} bold /></div>
           </div>
-          <Button type="submit" size="lg" className="mt-6 w-full" loading={checkout.isPending}>Place order securely</Button>
+          <Button type="submit" size="lg" className="mt-6 w-full" loading={checkout.isPending}>Place order</Button>
           <p className="mt-3 text-center text-xs text-gray-400">By placing an order you agree to our Terms and Privacy Policy.</p>
         </Card>
       </form>
@@ -238,7 +238,7 @@ function StripePayment({ clientSecret, onPaid }: { clientSecret: string; onPaid:
     } else if (result.paymentIntent?.status === 'succeeded') {
       setSucceeded(true);
       setProcessing(false);
-      toast('Payment authorised by Stripe. Verifying with the provider…', 'info');
+      toast('Payment authorized. Confirming payment…', 'info');
       onPaid();
     }
   };
@@ -247,7 +247,7 @@ function StripePayment({ clientSecret, onPaid }: { clientSecret: string; onPaid:
     <form onSubmit={pay} className="mt-6 rounded-xl border border-gray-200 p-4 text-left dark:border-gray-700">
       <p className="mb-3 text-sm font-semibold">Card details (processed by Stripe)</p>
       <div className="rounded-lg border border-gray-200 bg-white p-3 dark:border-gray-600"><CardElement /></div>
-      <Button type="submit" className="mt-4 w-full" disabled={!stripe || processing} loading={processing}>{succeeded ? <><CheckCircle2 className="h-4 w-4" /> Verified</> : 'Pay securely'}</Button>
+      <Button type="submit" className="mt-4 w-full" disabled={!stripe || processing} loading={processing}>{succeeded ? <><CheckCircle2 className="h-4 w-4" /> Verified</> : 'Pay now'}</Button>
     </form>
   );
 }

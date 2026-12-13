@@ -91,7 +91,7 @@ export function LoginPage() {
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in to continue shopping and managing your store."
+      subtitle="Sign in to shop or manage your store."
       footer={<p>Don't have an account? <Link to="/register" className="font-semibold text-brand-600 hover:underline">Create one</Link> · <Link to="/forgot-password" className="text-brand-600 hover:underline">Forgot password?</Link></p>}
     >
       <form onSubmit={submit} className="space-y-4">
@@ -136,7 +136,7 @@ export function RegisterPage() {
   return (
     <AuthShell
       title="Create your account"
-      subtitle="Join Monkey Market and discover products from sellers worldwide."
+      subtitle="Create an account to shop, track orders and save items."
       footer={<p>Already a member? <Link to="/login" className="font-semibold text-brand-600 hover:underline">Sign in</Link> · Want to sell? <Link to="/register/seller" className="font-semibold text-brand-600 hover:underline">Open a store</Link></p>}
     >
       <AccountTypeSwitch active="customer" />
@@ -192,7 +192,7 @@ export function SellerRegisterPage() {
   return (
     <AuthShell
       title="Open your store"
-      subtitle="Reach shoppers around the world. Low commission, powerful tools."
+      subtitle="List products and manage orders from one dashboard."
       footer={<p>Already selling? <Link to="/login" className="font-semibold text-brand-600 hover:underline">Sign in</Link></p>}
     >
       <AccountTypeSwitch active="seller" />
@@ -240,7 +240,7 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <AuthShell title="Reset your password" subtitle="We'll send a secure reset link to your email." footer={<p>Remembered it? <Link to="/login" className="font-semibold text-brand-600 hover:underline">Back to sign in</Link></p>}>
+    <AuthShell title="Reset your password" subtitle="Enter your email and we'll send a reset link." footer={<p>Remembered it? <Link to="/login" className="font-semibold text-brand-600 hover:underline">Back to sign in</Link></p>}>
       <form onSubmit={submit} className="space-y-4">
         <Input label="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <Button type="submit" loading={loading} size="lg" className="w-full">Send reset link</Button>
@@ -302,7 +302,7 @@ export function VerifyEmailPage() {
         await refreshMe();
         await queryClient.invalidateQueries();
       }
-      toast('Email verified successfully.');
+      toast('Email verified.');
     } catch (error) {
       toast(errorMessage(error), 'error');
     } finally {
